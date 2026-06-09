@@ -1,0 +1,105 @@
+import { motion } from 'framer-motion';
+import { GroupData } from '@shared/types';
+import { getFlagUrl } from '../../utils/flagUtils';
+
+interface Props {
+  group: GroupData;
+  index?: number;
+}
+
+export default function GroupCard({ group, index = 0 }: Props) {
+  const standings = group.standings || [];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.04, duration: 0.3, ease: 'easeOut' }}
+      className="glass-card overflow-hidden"
+    >
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+        <span className="text-xs font-black tracking-[0.15em] uppercase text-gradient-gold">
+          Group {group.group_name}
+        </span>
+        <span className="text-[10px] text-[#4a4a5a] font-medium">
+          {standings.length} teams
+        </span>
+      </div>
+
+      {/* Standings table */}
+      <div className="px-3 py-2">
+        {standings.length > 0 ? (
+          <>
+            {/* Column headers */}
+            <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-x-2 text-[9px]
+              text-[#4a4a5a] font-semibold uppercase tracking-wider px-1 pb-1.5 mb-0.5">
+              <span>Team</span>
+              <span className="w-5 text-center">P</span>
+              <span className="w-5 text-center">W</span>
+              <span className="w-5 text-center">D</span>
+              <span className="w-5 text-center">L</span>
+              <span className="w-6 text-center">Pts</span>
+            </div>
+
+            {standings.map((row, i) => (
+              <div
+                key={row.team_name}
+                className={`grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-x-2 items-center
+                  px-1 py-2 rounded-lg transition-colors
+                  ${i < 2 ? 'bg-[rgba(212,175,55,0.05)]' : ''}
+                  ${i === 0 ? 'border-l-2 border-[rgba(212,175,55,0.4)]' : ''}`}
+              >
+                {/* Team name + flag */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`w-4 h-4 rounded-full flex items-center justify-center
+                    text-[8px] font-black shrink-0
+                    ${i < 2
+                      ? 'bg-[rgba(212,175,55,0.2)] text-[#d4af37] border border-[rgba(212,175,55,0.3)]'
+                      : 'bg-white/5 text-[#4a4a5a] border border-white/8'}`}>
+                    {row.position || i + 1}
+                  </span>
+                  <img
+                    src={getFlagUrl(row.team_name, 'w20')}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-5 h-3.5 rounded-[2px] object-cover shrink-0 border border-white/10"
+                    onError={e => { (e.target as HTMLImageElement).style.opacity = '0'; }}
+                  />
+                  <span className={`text-[11px] font-semibold truncate
+                    ${i < 2 ? 'text-white' : 'text-[#a0a0b0]'}`}>
+                    {row.team_name}
+                  </span>
+                </div>
+
+                <span className="font-mono text-center w-5 text-[11px] text-[#6b6b7b]">{row.played}</span>
+                <span className="font-mono text-center w-5 text-[11px] text-[#6b6b7b]">{row.won}</span>
+                <span className="font-mono text-center w-5 text-[11px] text-[#6b6b7b]">{row.drawn}</span>
+                <span className="font-mono text-center w-5 text-[11px] text-[#6b6b7b]">{row.lost}</span>
+                <span className={`font-mono font-black text-center w-6 text-[11px]
+                  ${i < 2 ? 'text-[#d4af37]' : 'text-[#6b6b7b]'}`}>
+                  {row.points}
+                </span>
+              </div>
+            ))}
+          </>
+        ) : (
+          /* Pre-tournament placeholder rows */
+          <div className="py-1">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} className={`flex items-center gap-2 px-1 py-2 rounded-lg
+                ${i < 2 ? 'bg-[rgba(212,175,55,0.04)]' : ''}`}>
+                <span className="w-4 h-4 rounded-full bg-white/5 border border-white/8
+                  flex items-center justify-center text-[8px] font-bold text-[#4a4a5a] shrink-0">
+                  {i + 1}
+                </span>
+                <div className="w-5 h-3.5 rounded-[2px] bg-white/5 shrink-0" />
+                <span className="text-[11px] text-[#4a4a5a] font-medium">TBD</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
