@@ -18,11 +18,12 @@ export default function GroupCard({ group, index = 0 }: Props) {
       className="glass-card overflow-hidden"
     >
       {/* Header */}
-      <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
+      <div className="px-4 py-3 flex items-center justify-between"
+        style={{ borderBottom: '1px solid var(--border-glass)' }}>
         <span className="text-xs font-black tracking-[0.15em] uppercase text-gradient-gold">
           Group {group.group_name}
         </span>
-        <span className="text-[10px] text-[#4a4a5a] font-medium">
+        <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
           {standings.length} teams
         </span>
       </div>

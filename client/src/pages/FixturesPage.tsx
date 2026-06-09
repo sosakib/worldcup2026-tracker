@@ -1,18 +1,24 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Search, X } from 'lucide-react';
+import { useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Search, X, Globe, Download } from 'lucide-react';
+import { toPng } from 'html-to-image';
 import { useFixtures, useTeams } from '../hooks/useFixtures';
 import { useTimezone } from '../hooks/useTimezone';
 import FixtureList from '../components/fixtures/FixtureList';
 import { GROUPS, STAGES } from '../utils/constants';
+import { getIsoCode, getFlagUrl } from '../utils/flagUtils';
+import { buildTeamGradient } from '../lib/teamColors';
 
 export default function FixturesPage() {
   const { timezone } = useTimezone();
   const [selectedGroup, setSelectedGroup] = useState<string>();
   const [selectedTeamId, setSelectedTeamId] = useState<number>();
+  const [selectedTeamName, setSelectedTeamName] = useState<string>('');
   const [selectedStage, setSelectedStage] = useState<string>();
   const [selectedDate, setSelectedDate] = useState<string>();
   const [search, setSearch] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const captureRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useFixtures({
     group: selectedGroup,
@@ -23,9 +29,11 @@ export default function FixturesPage() {
   const { data: teamsData } = useTeams();
 
   const allFixtures = data?.data || [];
-  const teams = teamsData?.data || [];
+  const teams = (teamsData?.data || [])
+    .slice()
+    .sort((a: any, b: any) => a.name.localeCompare(b.name));
 
-  // Client-side name search
+  // Client-side name search on top of server filter
   const fixtures = search
     ? allFixtures.filter(f =>
         f.home_team_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -34,107 +42,265 @@ export default function FixturesPage() {
     : allFixtures;
 
   const hasFilters = !!(selectedGroup || selectedTeamId || selectedStage || selectedDate || search);
+  const selectedIso = selectedTeamName ? getIsoCode(selectedTeamName) : '';
+  const teamBg = selectedIso ? buildTeamGradient(selectedIso) : null;
 
   const clearFilters = () => {
     setSelectedGroup(undefined);
     setSelectedTeamId(undefined);
+    setSelectedTeamName('');
     setSelectedStage(undefined);
     setSelectedDate(undefined);
     setSearch('');
   };
 
+  const selectTeam = (teamId: number, teamName: string) => {
+    setSelectedTeamId(teamId || undefined);
+    setSelectedTeamName(teamName);
+    setSelectedGroup(undefined);
+    setSearch('');
+  };
+
+  const downloadSchedule = useCallback(async () => {
+    if (!captureRef.current) return;
+    setDownloading(true);
+    try {
+      const dataUrl = await toPng(captureRef.current, {
+        quality: 1.0,
+        pixelRatio: 2,
+        backgroundColor: '#0a0a0f',
+      });
+      const link = document.createElement('a');
+      link.download = `${selectedTeamName.replace(/\s+/g, '_')}_WorldCup2026.png`;
+      link.href = dataUrl;
+      link.click();
+    } finally {
+      setDownloading(false);
+    }
+  }, [selectedTeamName]);
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
-    >
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-black text-white tracking-tight">Fixtures</h1>
-        <p className="text-[#6b6b7b] text-sm mt-1 font-medium">
-          {fixtures.length} match{fixtures.length !== 1 ? 'es' : ''}
-          {selectedGroup ? ` · Group ${selectedGroup}` : ''}
-          {search ? ` · "${search}"` : ''}
-        </p>
-      </div>
-
-      {/* Filter bar */}
-      <div className="glass-card p-4 mb-8 flex flex-wrap gap-3 items-center">
-
-        {/* Search */}
-        <div className="relative flex-1 min-w-[160px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6b6b7b]" />
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search teams…"
-            className="glass-input w-full pl-9 pr-3 py-2 text-sm font-medium placeholder:text-[#6b6b7b]"
+    <>
+      {/* Dynamic team-color background overlay */}
+      <AnimatePresence>
+        {teamBg && (
+          <motion.div
+            key={selectedIso}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.7 }}
+            className="fixed inset-0 z-[-1] pointer-events-none"
+            style={{
+              background: teamBg,
+              backgroundSize: '200% 200%',
+              animation: 'meshMove 20s ease infinite',
+            }}
           />
-        </div>
-
-        {/* Group pills */}
-        <div className="flex flex-wrap gap-1.5">
-          {GROUPS.map(g => (
-            <button
-              key={g}
-              onClick={() => setSelectedGroup(selectedGroup === g ? undefined : g)}
-              className={`w-8 h-8 rounded-lg text-xs font-bold transition-all duration-150
-                ${selectedGroup === g
-                  ? 'bg-[rgba(212,175,55,0.2)] border border-[rgba(212,175,55,0.5)] text-[#d4af37]'
-                  : 'bg-white/5 border border-white/8 text-[#6b6b7b] hover:text-white hover:bg-white/10'}`}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-
-        {/* Stage dropdown */}
-        <select
-          value={selectedStage || ''}
-          onChange={e => setSelectedStage(e.target.value || undefined)}
-          className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
-        >
-          <option value="">All stages</option>
-          {STAGES.map(s => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-
-        {/* Date picker */}
-        <input
-          type="date"
-          value={selectedDate || ''}
-          onChange={e => setSelectedDate(e.target.value || undefined)}
-          className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
-          min="2026-06-11"
-          max="2026-07-19"
-        />
-
-        {/* Clear all */}
-        {hasFilters && (
-          <button
-            onClick={clearFilters}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#6b6b7b]
-              hover:text-[#ff2e63] transition-colors px-2 py-2"
-          >
-            <X size={14} />
-            Clear
-          </button>
         )}
-      </div>
+      </AnimatePresence>
 
-      {/* Fixture list */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-52 rounded-glass bg-white/3 border border-white/6 animate-pulse" />
-          ))}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
+      >
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            Fixtures
+          </h1>
+          <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
+            {fixtures.length} match{fixtures.length !== 1 ? 'es' : ''}
+            {selectedTeamName ? ` · ${selectedTeamName}` : ''}
+            {selectedGroup ? ` · Group ${selectedGroup}` : ''}
+            {search ? ` · "${search}"` : ''}
+          </p>
         </div>
-      ) : (
-        <FixtureList fixtures={fixtures} timezone={timezone} />
-      )}
-    </motion.div>
+
+        {/* Filter bar */}
+        <div className="glass-card p-4 mb-6 flex flex-wrap gap-3 items-center">
+
+          {/* Country dropdown */}
+          <div className="relative min-w-[200px] flex-1 sm:flex-none">
+            <Globe size={14} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"
+              style={{ color: 'var(--text-muted)' }} />
+            <select
+              value={selectedTeamId ?? ''}
+              onChange={e => {
+                const id = Number(e.target.value);
+                const team = teams.find((t: any) => t.id === id);
+                if (id && team) selectTeam(id, team.name);
+                else { setSelectedTeamId(undefined); setSelectedTeamName(''); }
+              }}
+              className="glass-input w-full appearance-none pl-9 pr-8 py-2 text-sm font-medium
+                cursor-pointer [color-scheme:dark] truncate"
+              style={{ color: selectedTeamId ? 'var(--accent-gold)' : 'var(--text-secondary)',
+                borderColor: selectedTeamId ? 'var(--border-gold)' : undefined }}
+            >
+              <option value="">All Countries</option>
+              {teams.map((team: any) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-xs"
+              style={{ color: 'var(--text-muted)' }}>▾</span>
+          </div>
+
+          {/* Text search */}
+          <div className="relative flex-1 min-w-[140px]">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2"
+              style={{ color: 'var(--text-muted)' }} />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search teams…"
+              className="glass-input w-full pl-9 pr-3 py-2 text-sm font-medium
+                placeholder:opacity-50"
+              style={{ color: 'var(--text-primary)' } as React.CSSProperties}
+            />
+          </div>
+
+          {/* Group pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {GROUPS.map(g => (
+              <button
+                key={g}
+                onClick={() => { setSelectedGroup(selectedGroup === g ? undefined : g); setSelectedTeamId(undefined); setSelectedTeamName(''); }}
+                className={`w-8 h-8 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95`}
+                style={{
+                  background: selectedGroup === g ? 'var(--accent-gold-soft)' : 'rgba(255,255,255,0.05)',
+                  border: `1px solid ${selectedGroup === g ? 'var(--border-gold)' : 'var(--border-glass)'}`,
+                  color: selectedGroup === g ? 'var(--accent-gold)' : 'var(--text-muted)',
+                }}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+
+          {/* Stage dropdown */}
+          <select
+            value={selectedStage || ''}
+            onChange={e => setSelectedStage(e.target.value || undefined)}
+            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <option value="">All stages</option>
+            {STAGES.map(s => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+
+          {/* Date picker */}
+          <input
+            type="date"
+            value={selectedDate || ''}
+            onChange={e => setSelectedDate(e.target.value || undefined)}
+            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
+            min="2026-06-11"
+            max="2026-07-19"
+          />
+
+          {/* Download — only when team selected */}
+          {selectedTeamId && (
+            <button
+              onClick={downloadSchedule}
+              disabled={downloading}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold
+                transition-all duration-200 active:scale-95 disabled:opacity-60"
+              style={{
+                background: 'var(--accent-gold-soft)',
+                border: '1px solid var(--border-gold)',
+                color: 'var(--accent-gold)',
+              }}
+            >
+              <Download size={13} />
+              {downloading ? 'Saving…' : 'Download'}
+            </button>
+          )}
+
+          {/* Clear */}
+          {hasFilters && (
+            <button
+              onClick={clearFilters}
+              className="flex items-center gap-1.5 text-xs font-medium px-2 py-2
+                transition-colors active:scale-95"
+              style={{ color: 'var(--text-muted)' }}
+              onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-rose)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
+            >
+              <X size={14} />
+              Clear
+            </button>
+          )}
+        </div>
+
+        {/* Team context banner */}
+        <AnimatePresence>
+          {selectedTeamName && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex items-center gap-3 mb-6 p-4 rounded-2xl"
+              style={{ background: 'var(--accent-gold-soft)', border: '1px solid var(--border-gold)' }}
+            >
+              <img
+                src={getFlagUrl(selectedTeamName, 'w40')}
+                alt={selectedTeamName}
+                className="w-10 h-7 rounded object-cover border border-white/10"
+              />
+              <div>
+                <p className="font-black text-sm" style={{ color: 'var(--accent-gold)' }}>
+                  {selectedTeamName}
+                </p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {fixtures.length} fixture{fixtures.length !== 1 ? 's' : ''} found
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Capturable container for download */}
+        <div ref={captureRef}>
+          {/* Download header — only renders inside the capture, hidden normally */}
+          {downloading && selectedTeamName && (
+            <div className="mb-8 text-center p-6">
+              <img src={getFlagUrl(selectedTeamName, 'w80')} alt={selectedTeamName}
+                className="h-16 mx-auto mb-3 rounded-lg object-cover" />
+              <h2 className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>
+                {selectedTeamName}
+              </h2>
+              <p className="text-sm mt-1" style={{ color: 'var(--accent-gold)' }}>
+                FIFA World Cup 2026 — Fixture Schedule
+              </p>
+            </div>
+          )}
+
+          {/* Fixture list */}
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-52 rounded-glass border animate-pulse"
+                  style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'var(--border-glass)' }} />
+              ))}
+            </div>
+          ) : (
+            <FixtureList fixtures={fixtures} timezone={timezone} />
+          )}
+
+          {downloading && (
+            <p className="text-center text-xs mt-6" style={{ color: 'var(--text-muted)' }}>
+              Generated {new Date().toLocaleDateString()} · worldcup2026.app
+            </p>
+          )}
+        </div>
+      </motion.div>
+    </>
   );
 }

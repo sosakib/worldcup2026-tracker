@@ -40,12 +40,14 @@ export default function FixtureList({ fixtures, timezone }: Props) {
   if (fixtures.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="w-16 h-16 rounded-full bg-white/5 border border-white/8 flex items-center
-          justify-center text-3xl mb-5">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl mb-5"
+          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-glass)' }}>
           ⚽
         </div>
-        <p className="text-white text-lg font-bold">No fixtures found</p>
-        <p className="text-[#6b6b7b] text-sm mt-1 font-medium">Try adjusting your filters</p>
+        <p className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>No fixtures found</p>
+        <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
+          Try adjusting your filters
+        </p>
       </div>
     );
   }
@@ -59,11 +61,12 @@ export default function FixtureList({ fixtures, timezone }: Props) {
         <div key={group.dateKey}>
           {/* Date header */}
           <div className="flex items-center gap-4 mb-4">
-            <h3 className="text-[11px] font-semibold text-[#6b6b7b] tracking-[0.12em] uppercase whitespace-nowrap">
+            <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase whitespace-nowrap"
+              style={{ color: 'var(--text-muted)' }}>
               {group.label}
             </h3>
-            <div className="flex-1 h-px bg-white/5" />
-            <span className="text-[10px] text-[#4a4a5a] font-medium shrink-0">
+            <div className="flex-1 h-px" style={{ background: 'var(--border-glass)' }} />
+            <span className="text-[10px] font-medium shrink-0" style={{ color: 'var(--text-muted)' }}>
               {group.fixtures.length} match{group.fixtures.length !== 1 ? 'es' : ''}
             </span>
           </div>

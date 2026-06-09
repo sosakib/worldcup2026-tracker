@@ -16,7 +16,6 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
   const isFinished  = fixture.status === 'finished';
   const isPostponed = fixture.status === 'postponed';
   const isUpcoming  = !isFinished && !isPostponed;
-  const hasScore    = isFinished;
 
   const homeFlag = getFlagUrl(fixture.home_team_name, 'w80');
   const awayFlag = getFlagUrl(fixture.away_team_name, 'w80');
@@ -35,38 +34,43 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
     >
       <div className="glass-card relative overflow-hidden group">
 
-        {/* Home flag background (left-to-right fade) */}
-        <div className="flag-bg hidden sm:block">
-          <img src={homeFlag} alt="" aria-hidden="true" />
+        {/* Separated flag backgrounds — hidden on mobile for readability */}
+        <div className="fixture-card-bg hidden sm:flex">
+          <div className="fixture-card-bg-left">
+            <img src={homeFlag} alt="" aria-hidden="true" loading="lazy" />
+          </div>
+          <div className="fixture-card-bg-right">
+            <img src={awayFlag} alt="" aria-hidden="true" loading="lazy" />
+          </div>
         </div>
-
-        {/* Away flag background (right-to-left fade) */}
-        <div className="flag-bg flag-bg-right hidden sm:block opacity-[0.06]">
-          <img src={awayFlag} alt="" aria-hidden="true" />
-        </div>
+        {/* Subtle center divider line */}
+        <div className="fixture-card-center-line hidden sm:block" />
 
         <div className="relative z-10 p-5">
 
-          {/* Top row: group badge + time */}
+          {/* Top row: group badge + kickoff time */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               {fixture.group_name && (
                 <span className="group-badge">Group {fixture.group_name}</span>
               )}
               {fixture.stage && fixture.stage !== 'group' && (
-                <span className="text-[10px] text-[#6b6b7b] font-medium uppercase tracking-wider">
+                <span className="text-[10px] font-medium uppercase tracking-wider"
+                  style={{ color: 'var(--text-muted)' }}>
                   {fixture.stage.replace(/_/g, ' ')}
                 </span>
               )}
             </div>
 
             {isPostponed ? (
-              <span className="text-xs font-semibold text-[#ff2e63] bg-[rgba(255,46,99,0.12)]
-                border border-[rgba(255,46,99,0.25)] rounded-full px-3 py-0.5">
+              <span className="text-xs font-semibold rounded-full px-3 py-0.5"
+                style={{ color: 'var(--accent-rose)', background: 'var(--accent-rose-soft)',
+                  border: '1px solid var(--accent-rose-soft)' }}>
                 Postponed
               </span>
             ) : (
-              <span className="text-xs text-[#6b6b7b] font-medium tabular">
+              <span className="text-xs font-medium tabular"
+                style={{ color: 'var(--text-muted)' }}>
                 {timeStr}
               </span>
             )}
@@ -77,34 +81,38 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
 
             {/* Home team */}
             <div className="flex-1 flex flex-col items-center gap-2">
-              <div className="relative">
-                <img
-                  src={homeFlag}
-                  alt={fixture.home_team_name}
-                  className="w-12 h-8 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.5)]
-                    border border-white/10 bg-white/5"
-                  loading="lazy"
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-              </div>
-              <div className="text-center">
-                <p className="font-bold text-base text-white leading-tight">
-                  {fixture.home_team_name}
-                </p>
-              </div>
+              <img
+                src={homeFlag}
+                alt={fixture.home_team_name}
+                className="w-12 h-8 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.4)]
+                  border border-white/10 bg-white/5"
+                loading="lazy"
+                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              />
+              <p className="font-bold text-base text-center leading-tight"
+                style={{ color: 'var(--text-primary)' }}>
+                {fixture.home_team_name}
+              </p>
             </div>
 
             {/* Center: score or time */}
             <div className="flex flex-col items-center gap-1 px-2 shrink-0 min-w-[80px]">
-              {hasScore ? (
-                <div className="font-black text-4xl tabular text-white tracking-tight">
-                  <span>{fixture.home_score ?? 0}</span>
-                  <span className="text-[#4a4a5a] mx-2 font-light">:</span>
-                  <span>{fixture.away_score ?? 0}</span>
-                </div>
+              {isFinished ? (
+                <>
+                  <div className="font-black text-4xl tabular tracking-tight text-gradient-gold">
+                    {fixture.home_score ?? 0}
+                    <span className="mx-2 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
+                    {fixture.away_score ?? 0}
+                  </div>
+                  <span className="text-[10px] font-semibold tracking-widest uppercase"
+                    style={{ color: 'var(--text-muted)' }}>
+                    FT
+                  </span>
+                </>
               ) : (
                 <>
-                  <div className="font-black text-2xl tabular text-white tracking-tight">
+                  <div className="font-black text-2xl tabular tracking-tight"
+                    style={{ color: 'var(--text-primary)' }}>
                     {timeStr || 'TBD'}
                   </div>
                   {isUpcoming && fixture.match_date && (
@@ -112,38 +120,31 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
                   )}
                 </>
               )}
-              {isFinished && (
-                <span className="text-[10px] font-semibold text-[#6b6b7b] tracking-widest uppercase">
-                  FT
-                </span>
-              )}
             </div>
 
             {/* Away team */}
             <div className="flex-1 flex flex-col items-center gap-2">
-              <div className="relative">
-                <img
-                  src={awayFlag}
-                  alt={fixture.away_team_name}
-                  className="w-12 h-8 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.5)]
-                    border border-white/10 bg-white/5"
-                  loading="lazy"
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-              </div>
-              <div className="text-center">
-                <p className="font-bold text-base text-white leading-tight">
-                  {fixture.away_team_name}
-                </p>
-              </div>
+              <img
+                src={awayFlag}
+                alt={fixture.away_team_name}
+                className="w-12 h-8 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.4)]
+                  border border-white/10 bg-white/5"
+                loading="lazy"
+                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              />
+              <p className="font-bold text-base text-center leading-tight"
+                style={{ color: 'var(--text-primary)' }}>
+                {fixture.away_team_name}
+              </p>
             </div>
           </div>
 
-          {/* Bottom: venue + match details link */}
-          <div className="flex items-center justify-between mt-4 pt-4
-            border-t border-white/5">
+          {/* Bottom: venue + match details */}
+          <div className="flex items-center justify-between mt-4 pt-4"
+            style={{ borderTop: '1px solid var(--border-glass)' }}>
             {fixture.city ? (
-              <span className="flex items-center gap-1.5 text-xs text-[#6b6b7b]">
+              <span className="flex items-center gap-1.5 text-xs"
+                style={{ color: 'var(--text-muted)' }}>
                 <MapPin size={11} />
                 {fixture.city}
               </span>
@@ -151,8 +152,10 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
 
             <Link
               to={`/match/${fixture.id}`}
-              className="flex items-center gap-1 text-xs font-semibold text-[#d4af37]
-                hover:text-[#f0e68c] transition-colors group/link"
+              className="flex items-center gap-1 text-xs font-semibold transition-colors group/link"
+              style={{ color: 'var(--accent-gold)' }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#f0e68c')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent-gold)')}
             >
               Match Details
               <ArrowRight size={12} className="transition-transform group-hover/link:translate-x-0.5" />
