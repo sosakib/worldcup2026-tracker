@@ -100,8 +100,9 @@ export const CITY_OFFSETS: Record<string, number> = {
   'East Rutherford': -240, 'New York': -240, 'Philadelphia': -240, 'Toronto': -240,
   // Central (CDT)
   'Arlington': -300, 'Dallas': -300, 'Houston': -300, 'Kansas City': -300,
-  // Mexico (no DST)
+  // Mexico (no DST) — Guadalupe is Estadio BBVA's municipality in Monterrey
   'Mexico City': -360, 'Zapopan': -360, 'Guadalajara': -360, 'Monterrey': -360,
+  'Guadalupe': -360,
   // Pacific (PDT)
   'Inglewood': -420, 'Los Angeles': -420, 'Santa Clara': -420,
   'San Francisco': -420, 'Seattle': -420, 'Vancouver': -420,
