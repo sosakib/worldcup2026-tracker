@@ -1,13 +1,5 @@
-import { useState, useCallback } from 'react';
-import { getStoredTimezone, saveTimezone } from '../utils/timeUtils';
-
-export function useTimezone() {
-  const [timezone, setTimezoneState] = useState<string>(getStoredTimezone);
-
-  const setTimezone = useCallback((tz: string) => {
-    saveTimezone(tz);
-    setTimezoneState(tz);
-  }, []);
-
-  return { timezone, setTimezone };
-}
+/**
+ * Back-compat shim: timezone state moved into TimezoneContext so the navbar
+ * selector and every page share one live value. Existing imports keep working.
+ */
+export { useTimezoneContext as useTimezone } from '../context/TimezoneContext';

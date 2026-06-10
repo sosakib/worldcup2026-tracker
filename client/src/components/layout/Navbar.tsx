@@ -3,13 +3,11 @@ import { NavLink, Link } from 'react-router-dom';
 import { Sun, Moon, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import TimezoneSelector from '../fixtures/TimezoneSelector';
-import { useTimezone } from '../../hooks/useTimezone';
 import { useTheme } from '../../hooks/useTheme';
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { timezone, setTimezone } = useTimezone();
   const { theme, toggle: toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -84,7 +82,7 @@ export default function Navbar() {
 
             {/* Timezone — desktop only */}
             <div className="hidden sm:block">
-              <TimezoneSelector value={timezone} onChange={setTimezone} compact />
+              <TimezoneSelector compact />
             </div>
 
             {/* Hamburger — mobile only, rotates between states */}
@@ -151,7 +149,7 @@ export default function Navbar() {
 
               <div className="pt-3 mt-1 border-t flex items-center min-h-[48px]"
                 style={{ borderColor: 'var(--border-glass)' }}>
-                <TimezoneSelector value={timezone} onChange={setTimezone} compact />
+                <TimezoneSelector compact />
               </div>
             </div>
           </motion.div>
