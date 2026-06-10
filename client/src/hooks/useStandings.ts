@@ -1,25 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { Standing } from '@shared/types';
+import { fetchStandings, fetchWallChart } from '../lib/staticApi';
 
 export function useStandings() {
   return useQuery<{ data: Record<string, Standing[]> }>({
     queryKey: ['standings'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/standings');
-      return data;
-    },
-    staleTime: 5 * 60 * 1000,
+    queryFn: fetchStandings,
+    staleTime: 30 * 60 * 1000,
   });
 }
 
 export function useWallChart() {
   return useQuery({
     queryKey: ['wallchart'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/wallchart');
-      return data;
-    },
-    staleTime: 2 * 60 * 1000,
+    queryFn: fetchWallChart,
+    staleTime: 30 * 60 * 1000,
   });
 }

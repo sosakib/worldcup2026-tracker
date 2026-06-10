@@ -1,32 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
 import { Fixture } from '@shared/types';
+import { fetchAllFixtures, filterFixtures, fetchTeams, FixtureFilters } from '../lib/staticApi';
 
-interface FixturesParams {
-  group?: string;
-  team_id?: number;
-  date?: string;
-  stage?: string;
-}
-
-export function useFixtures(params: FixturesParams = {}) {
-  return useQuery<{ data: Fixture[]; count: number }>({
-    queryKey: ['fixtures', params],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/fixtures', { params });
-      return data;
+/**
+ * All fixtures load once from static JSON (cached by React Query);
+ * filters are applied client-side via `select`, so every filter
+ * combination is instant and works on static hosting.
+ */
+export function useFixtures(params: FixtureFilters = {}) {
+  return useQuery<{ data: Fixture[]; count: number }, Error, { data: Fixture[]; count: number }>({
+    queryKey: ['fixtures-all'],
+    queryFn: fetchAllFixtures,
+    staleTime: 30 * 60 * 1000,
+    select: all => {
+      const filtered = filterFixtures(all.data, params);
+      return { data: filtered, count: all.count };
     },
-    staleTime: 5 * 60 * 1000,
   });
 }
 
 export function useTeams() {
   return useQuery<{ data: any[] }>({
     queryKey: ['teams'],
-    queryFn: async () => {
-      const { data } = await axios.get('/api/teams');
-      return data;
-    },
+    queryFn: fetchTeams,
     staleTime: 30 * 60 * 1000,
   });
 }

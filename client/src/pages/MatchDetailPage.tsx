@@ -2,22 +2,22 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
-import axios from 'axios';
 import { getFlagUrl, getIsoCode } from '../utils/flagUtils';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatMatchDateTime } from '../utils/timeUtils';
 import { STAGE_LABELS } from '../utils/constants';
+import { fetchMatch } from '../lib/staticApi';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
 
 function useMatch(id: string | undefined) {
   return useQuery({
     queryKey: ['match', id],
     queryFn: async () => {
-      const { data } = await axios.get(`/api/match/${id}`);
-      return data.data;
+      const { data } = await fetchMatch(Number(id));
+      return data;
     },
     enabled: !!id,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 60 * 1000,
   });
 }
 
