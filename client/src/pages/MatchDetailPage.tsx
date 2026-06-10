@@ -116,6 +116,9 @@ export default function MatchDetailPage() {
                 {stageLabel}
               </span>
             )}
+            {fixture.match_number && (
+              <span className="match-number">Match #{fixture.match_number}</span>
+            )}
           </div>
 
           {/* Main match display */}

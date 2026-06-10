@@ -6,7 +6,10 @@ const router = Router();
 router.get('/:id', (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
-    const fixture = db.prepare('SELECT * FROM fixtures WHERE id = ?').get(id);
+    const fixture = db.prepare(`SELECT * FROM (
+      SELECT *, ROW_NUMBER() OVER (ORDER BY match_date ASC, id ASC) AS match_number
+      FROM fixtures
+    ) WHERE id = ?`).get(id);
     if (!fixture) return res.status(404).json({ error: 'Match not found' });
 
     const events = db.prepare(

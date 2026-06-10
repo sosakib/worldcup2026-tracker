@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { MapPin, ArrowRight, HelpCircle, Trophy } from 'lucide-react';
 import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
-import { formatMatchDateTime } from '../../utils/timeUtils';
+import { format24h, format12h } from '../../utils/timeUtils';
 import { STAGE_LABELS } from '../../utils/constants';
 import CountdownTimer from './CountdownTimer';
 
@@ -18,7 +18,7 @@ function TeamFlag({ name }: { name: string }) {
   const iso = getIsoCode(name);
   if (!iso) {
     return (
-      <div className="w-12 h-8 rounded-md flex items-center justify-center shrink-0"
+      <div className="w-10 h-7 sm:w-12 sm:h-8 rounded-md flex items-center justify-center shrink-0"
         style={{ background: 'var(--bg-glass-strong)', border: '1px dashed var(--border-glass-hover)' }}>
         <HelpCircle size={14} style={{ color: 'var(--text-muted)' }} />
       </div>
@@ -28,7 +28,7 @@ function TeamFlag({ name }: { name: string }) {
     <img
       src={getFlagUrl(name, 'w80')}
       alt={name}
-      className="w-12 h-8 rounded-md object-cover shadow-[0_4px_12px_rgba(0,0,0,0.4)]
+      className="w-10 h-7 sm:w-12 sm:h-8 rounded-md object-cover shadow-[0_2px_8px_rgba(0,0,0,0.3)]
         border border-white/10 bg-white/5"
       loading="lazy"
       onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
@@ -46,9 +46,8 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
 
-  const timeStr = fixture.match_date
-    ? formatMatchDateTime(fixture.match_date, timezone).split('•')[1]?.trim() || ''
-    : 'TBD';
+  const time24 = fixture.match_date ? format24h(fixture.match_date, timezone) : '';
+  const time12 = fixture.match_date ? format12h(fixture.match_date, timezone) : null;
 
   return (
     <motion.div
@@ -59,72 +58,75 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
       whileTap={{ scale: 0.985 }}
     >
       <div
-        className="glass-card relative overflow-hidden group"
+        className="glass-card relative overflow-hidden group min-h-[160px] sm:min-h-[180px]"
         style={isFinal ? { borderColor: 'var(--border-gold)', boxShadow: 'var(--shadow-gold)' } : undefined}
       >
 
-        {/* Separated flag backgrounds — hidden on mobile for readability */}
+        {/* Separated flag backgrounds — visible on all breakpoints */}
         {(homeIso || awayIso) && (
-          <div className="fixture-card-bg hidden sm:flex">
+          <div className="fixture-card-bg">
             <div className="fixture-card-bg-left">
               {homeIso && (
-                <img src={getFlagUrl(fixture.home_team_name, 'w80')} alt="" aria-hidden="true" loading="lazy" />
+                <img src={getFlagUrl(fixture.home_team_name, 'w160')} alt="" aria-hidden="true" loading="lazy" />
               )}
             </div>
             <div className="fixture-card-bg-right">
               {awayIso && (
-                <img src={getFlagUrl(fixture.away_team_name, 'w80')} alt="" aria-hidden="true" loading="lazy" />
+                <img src={getFlagUrl(fixture.away_team_name, 'w160')} alt="" aria-hidden="true" loading="lazy" />
               )}
             </div>
           </div>
         )}
         {/* Subtle center divider line */}
-        <div className="fixture-card-center-line hidden sm:block" />
+        <div className="fixture-card-center-line" />
 
-        <div className="relative z-10 p-5">
+        <div className="relative z-10 p-4 sm:p-5 lg:p-6">
 
-          {/* Top row: stage/group badge + kickoff time */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
+          {/* Top row: stage/group badge + match number + 24h kickoff */}
+          <div className="flex items-center justify-between mb-4 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               {fixture.group_name && (
-                <span className="group-badge">Group {fixture.group_name}</span>
+                <span className="group-badge shrink-0">Group {fixture.group_name}</span>
               )}
               {stageLabel && (
-                <span className={isFinal ? 'stage-badge-final' : 'stage-badge'}>
+                <span className={`${isFinal ? 'stage-badge-final' : 'stage-badge'} shrink-0`}>
                   {isFinal && <Trophy size={10} />}
                   {stageLabel}
                 </span>
               )}
+              {fixture.match_number && (
+                <span className="match-number">#{fixture.match_number}</span>
+              )}
             </div>
 
             {isPostponed ? (
-              <span className="text-xs font-semibold rounded-full px-3 py-0.5"
+              <span className="text-xs font-semibold rounded-full px-3 py-0.5 shrink-0"
                 style={{ color: 'var(--accent-rose)', background: 'var(--accent-rose-soft)',
                   border: '1px solid var(--accent-rose-soft)' }}>
                 Postponed
               </span>
             ) : (
-              <span className="text-xs font-medium tabular"
+              <span className="text-xs font-medium tabular shrink-0"
                 style={{ color: 'var(--text-muted)' }}>
-                {timeStr}
+                {time24 || 'TBD'}
               </span>
             )}
           </div>
 
           {/* Teams + Score/Time */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
 
             {/* Home team */}
             <div className="flex-1 flex flex-col items-center gap-2">
               <TeamFlag name={fixture.home_team_name} />
-              <p className="font-bold text-base text-center leading-tight"
+              <p className="font-bold text-sm sm:text-base lg:text-lg text-center leading-tight"
                 style={{ color: homeIso ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                 {fixture.home_team_name}
               </p>
             </div>
 
-            {/* Center: score or time */}
-            <div className="flex flex-col items-center gap-1 px-2 shrink-0 min-w-[80px]">
+            {/* Center: score, or 12h kickoff time */}
+            <div className="flex flex-col items-center gap-1 px-2 shrink-0 min-w-[88px]">
               {isFinished ? (
                 <>
                   <div className="font-black text-4xl tabular tracking-tight text-gradient-gold">
@@ -139,9 +141,16 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
                 </>
               ) : (
                 <>
-                  <div className="font-black text-2xl tabular tracking-tight"
+                  <div className="font-black text-2xl lg:text-3xl tabular tracking-tight"
                     style={{ color: 'var(--text-primary)' }}>
-                    {timeStr || 'TBD'}
+                    {time12 ? (
+                      <>
+                        {time12.time}
+                        <span className="text-sm font-semibold ml-1" style={{ opacity: 0.8 }}>
+                          {time12.meridiem}
+                        </span>
+                      </>
+                    ) : 'TBD'}
                   </div>
                   {isUpcoming && fixture.match_date && (
                     <CountdownTimer targetDate={fixture.match_date} compact />
@@ -153,7 +162,7 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
             {/* Away team */}
             <div className="flex-1 flex flex-col items-center gap-2">
               <TeamFlag name={fixture.away_team_name} />
-              <p className="font-bold text-base text-center leading-tight"
+              <p className="font-bold text-sm sm:text-base lg:text-lg text-center leading-tight"
                 style={{ color: awayIso ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                 {fixture.away_team_name}
               </p>

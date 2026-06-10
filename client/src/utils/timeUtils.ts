@@ -32,6 +32,17 @@ export function formatMatchDateTime(utcDate: string, tz: string): string {
   return dayjs.utc(utcDate).tz(tz).format('ddd DD MMM • HH:mm');
 }
 
+/** 24-hour kickoff time, e.g. "01:00" — small corner display */
+export function format24h(utcDate: string, tz: string): string {
+  return dayjs.utc(utcDate).tz(tz).format('HH:mm');
+}
+
+/** 12-hour kickoff time with meridiem, e.g. { time: "1:00", meridiem: "AM" } */
+export function format12h(utcDate: string, tz: string): { time: string; meridiem: string } {
+  const d = dayjs.utc(utcDate).tz(tz);
+  return { time: d.format('h:mm'), meridiem: d.format('A') };
+}
+
 export function getCountdown(targetDate: string | Date): {
   days: number; hours: number; minutes: number; seconds: number; total: number;
 } {

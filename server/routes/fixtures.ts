@@ -6,7 +6,12 @@ const router = Router();
 router.get('/', (req: Request, res: Response) => {
   try {
     const { group, team_id, date, stage } = req.query;
-    let query = 'SELECT * FROM fixtures WHERE 1=1';
+    // Window function assigns global chronological match numbers (1..104)
+    // before filtering, so "Match #N" stays stable under any filter.
+    let query = `SELECT * FROM (
+      SELECT *, ROW_NUMBER() OVER (ORDER BY match_date ASC, id ASC) AS match_number
+      FROM fixtures
+    ) WHERE 1=1`;
     const params: any[] = [];
 
     if (group) {

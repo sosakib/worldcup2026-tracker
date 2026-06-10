@@ -17,13 +17,15 @@ export interface Fixture {
   home_score?: number | null;
   away_score?: number | null;
   status: 'upcoming' | 'live' | 'finished' | 'postponed';
-  stage: 'group' | 'round_of_32' | 'round_of_16' | 'quarter' | 'semi' | 'final';
+  stage: 'group' | 'round_of_32' | 'round_of_16' | 'quarter' | 'semi' | 'third_place' | 'final';
   group_name?: string;
   match_date: string;
   venue?: string;
   city?: string;
   match_id_external?: string;
   last_synced?: string;
+  /** Global chronological match number (1..104), computed by the API */
+  match_number?: number;
 }
 
 export interface LiveScore {

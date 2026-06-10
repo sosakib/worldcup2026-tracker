@@ -5,6 +5,7 @@ import { toPng } from 'html-to-image';
 import { useFixtures, useTeams } from '../hooks/useFixtures';
 import { useTimezone } from '../hooks/useTimezone';
 import FixtureList from '../components/fixtures/FixtureList';
+import StoryDownload from '../components/fixtures/StoryDownload';
 import { GROUPS, STAGES } from '../utils/constants';
 import { getIsoCode, getFlagUrl } from '../utils/flagUtils';
 import { buildTeamGradient } from '../lib/teamColors';
@@ -21,7 +22,7 @@ export default function FixturesPage() {
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const captureRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useFixtures({
     group: selectedGroup,
@@ -47,10 +48,9 @@ export default function FixturesPage() {
       )
     : allFixtures;
 
-  // Chunked rendering keeps initial paint fast with 104 cards.
-  // Download captures the full filtered list, so skip the cap while capturing.
-  const visibleFixtures = downloading ? fixtures : fixtures.slice(0, visibleCount);
-  const hasMore = !downloading && fixtures.length > visibleCount;
+  // Chunked rendering keeps initial paint fast with 104 cards
+  const visibleFixtures = fixtures.slice(0, visibleCount);
+  const hasMore = fixtures.length > visibleCount;
 
   // Reset pagination when the result set changes
   useEffect(() => {
@@ -77,20 +77,21 @@ export default function FixturesPage() {
     setSearch('');
   };
 
+  // Export a 1080x1920 (9:16) story image of the selected team's fixtures
   const downloadSchedule = useCallback(async () => {
-    if (!captureRef.current) return;
     setDownloading(true);
     try {
-      // Let React flush the capture-only header/full list before snapshotting
-      await new Promise(resolve => setTimeout(resolve, 150));
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      const dataUrl = await toPng(captureRef.current, {
-        quality: 1.0,
-        pixelRatio: 2,
-        backgroundColor: isLight ? '#f0f2f5' : '#0a0a0f',
+      // Let React mount the off-screen story container before snapshotting
+      await new Promise(resolve => setTimeout(resolve, 200));
+      if (!storyRef.current) return;
+      const dataUrl = await toPng(storyRef.current, {
+        width: 1080,
+        height: 1920,
+        pixelRatio: 1,
+        backgroundColor: '#0a0a0f',
       });
       const link = document.createElement('a');
-      link.download = `${selectedTeamName.replace(/\s+/g, '_')}_WorldCup2026.png`;
+      link.download = `${selectedTeamName.replace(/\s+/g, '_')}_WorldCup2026_Story.png`;
       link.href = dataUrl;
       link.click();
     } finally {
@@ -119,17 +120,22 @@ export default function FixturesPage() {
         )}
       </AnimatePresence>
 
+      {/* Trophy watermark — desktop only, behind everything */}
+      <img src="/assets/logo/fifa_trophy_dark.png" alt="" aria-hidden="true"
+        className="trophy-watermark" />
+
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="max-w-5xl mx-auto px-4 sm:px-6 py-10"
+        className="max-w-5xl xl:max-w-6xl min-[1920px]:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
       >
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="text-4xl lg:text-5xl min-[1440px]:text-6xl font-black tracking-tight"
+            style={{ color: 'var(--text-primary)' }}>
             Fixtures
           </h1>
-          <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-sm mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>
             {hasFilters
               ? `${fixtures.length} of ${totalFixtures} matches`
               : `${fixtures.length} matches · June 11 — July 19, 2026`}
@@ -288,40 +294,17 @@ export default function FixturesPage() {
           )}
         </AnimatePresence>
 
-        {/* Capturable container for download */}
-        <div ref={captureRef}>
-          {/* Download header — only renders inside the capture, hidden normally */}
-          {downloading && selectedTeamName && (
-            <div className="mb-8 text-center p-6">
-              <img src={getFlagUrl(selectedTeamName, 'w80')} alt={selectedTeamName}
-                className="h-16 mx-auto mb-3 rounded-lg object-cover" />
-              <h2 className="text-2xl font-black" style={{ color: 'var(--text-primary)' }}>
-                {selectedTeamName}
-              </h2>
-              <p className="text-sm mt-1" style={{ color: 'var(--accent-gold)' }}>
-                FIFA World Cup 2026 — Fixture Schedule
-              </p>
-            </div>
-          )}
-
-          {/* Fixture list */}
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-52 rounded-glass border animate-pulse"
-                  style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'var(--border-glass)' }} />
-              ))}
-            </div>
-          ) : (
-            <FixtureList fixtures={visibleFixtures} timezone={timezone} />
-          )}
-
-          {downloading && (
-            <p className="text-center text-xs mt-6" style={{ color: 'var(--text-muted)' }}>
-              Generated {new Date().toLocaleDateString()} · worldcup2026.app
-            </p>
-          )}
-        </div>
+        {/* Fixture list */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-52 rounded-glass border animate-pulse"
+                style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'var(--border-glass)' }} />
+            ))}
+          </div>
+        ) : (
+          <FixtureList fixtures={visibleFixtures} timezone={timezone} />
+        )}
 
         {/* Load more */}
         {hasMore && (
@@ -338,6 +321,16 @@ export default function FixturesPage() {
           </div>
         )}
       </motion.div>
+
+      {/* Off-screen 1080x1920 story canvas, mounted only while capturing */}
+      {downloading && selectedTeamName && (
+        <StoryDownload
+          ref={storyRef}
+          teamName={selectedTeamName}
+          fixtures={fixtures}
+          timezone={timezone}
+        />
+      )}
     </>
   );
 }

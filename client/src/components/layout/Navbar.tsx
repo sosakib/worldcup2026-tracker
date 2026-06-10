@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Calendar, Trophy, Sun, Moon, Menu, X } from 'lucide-react';
+import { Sun, Moon, Menu, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import TimezoneSelector from '../fixtures/TimezoneSelector';
 import { useTimezone } from '../../hooks/useTimezone';
 import { useTheme } from '../../hooks/useTheme';
@@ -17,28 +18,27 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close menu on route change
-  useEffect(() => { setMobileOpen(false); }, []);
-
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold
-     transition-all duration-200 select-none
-     ${isActive
-       ? 'text-[var(--text-primary)] bg-white/5'
-       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`;
+    `nav-link select-none ${isActive ? 'active' : ''}`;
 
   return (
-    <>
-      <nav
-        className="sticky top-0 z-50 border-b transition-all duration-300"
-        style={{
-          background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
-          borderColor: scrolled ? 'var(--nav-border-scrolled)' : 'var(--nav-border)',
-          backdropFilter: scrolled ? 'blur(60px) saturate(200%)' : 'blur(20px) saturate(180%)',
-          WebkitBackdropFilter: scrolled ? 'blur(60px) saturate(200%)' : 'blur(20px) saturate(180%)',
-        }}
+    <nav
+      className="sticky top-0 z-50 border-b transition-all duration-300"
+      style={{
+        background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
+        borderColor: scrolled ? 'var(--nav-border-scrolled)' : 'var(--nav-border)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+        boxShadow: scrolled ? '0 4px 20px rgba(0,0,0,0.15)' : 'none',
+      }}
+    >
+      <div
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between
+          transition-all duration-300"
+        style={{ height: scrolled ? 60 : undefined }}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
+        <div className={`flex items-center justify-between w-full transition-all duration-300
+          ${scrolled ? 'h-[60px]' : 'h-[60px] lg:h-[72px]'}`}>
 
           {/* Logo */}
           <Link to="/fixtures" className="flex items-center gap-3 group shrink-0">
@@ -47,8 +47,9 @@ export default function Navbar() {
                 ? '/assets/logo/fifa_trophy_dark.png'
                 : '/assets/logo/fifa_trophy_light.png'}
               alt="FIFA World Cup Trophy"
-              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300
-                group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(212,175,55,0.35)]"
+              className={`w-auto object-contain transition-all duration-300
+                group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(212,175,55,0.35)]
+                ${scrolled ? 'h-8' : 'h-9 lg:h-11'}`}
             />
             <div className="flex flex-col leading-tight">
               <span className="text-[10px] font-semibold tracking-[0.2em] uppercase"
@@ -62,37 +63,10 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop nav links */}
-          <div className="hidden sm:flex items-center gap-1">
-            <NavLink to="/fixtures" className={navLinkClass}>
-              {({ isActive }) => (
-                <>
-                  <Calendar size={15} />
-                  <span>Fixtures</span>
-                  {isActive && (
-                    <span
-                      className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-10 rounded-full"
-                      style={{ background: 'var(--accent-gold)', boxShadow: '0 0 8px var(--accent-gold)' }}
-                    />
-                  )}
-                </>
-              )}
-            </NavLink>
-
-            <NavLink to="/wallchart" className={navLinkClass}>
-              {({ isActive }) => (
-                <>
-                  <Trophy size={15} />
-                  <span>Wall Chart</span>
-                  {isActive && (
-                    <span
-                      className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-10 rounded-full"
-                      style={{ background: 'var(--accent-gold)', boxShadow: '0 0 8px var(--accent-gold)' }}
-                    />
-                  )}
-                </>
-              )}
-            </NavLink>
+          {/* Desktop nav links — text only, gold underline */}
+          <div className="hidden sm:flex items-center gap-8">
+            <NavLink to="/fixtures" className={navLinkClass}>Fixtures</NavLink>
+            <NavLink to="/wallchart" className={navLinkClass}>Wall Chart</NavLink>
           </div>
 
           {/* Right controls */}
@@ -113,59 +87,76 @@ export default function Navbar() {
               <TimezoneSelector value={timezone} onChange={setTimezone} compact />
             </div>
 
-            {/* Hamburger — mobile only */}
+            {/* Hamburger — mobile only, rotates between states */}
             <button
               onClick={() => setMobileOpen(v => !v)}
               aria-label="Toggle menu"
-              className="sm:hidden w-9 h-9 rounded-xl flex items-center justify-center transition-all
+              aria-expanded={mobileOpen}
+              className="sm:hidden w-11 h-11 rounded-xl flex items-center justify-center transition-all
                 hover:bg-white/10 active:scale-95"
               style={{ color: 'var(--text-secondary)' }}
             >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              <motion.span
+                key={mobileOpen ? 'x' : 'menu'}
+                initial={{ rotate: -90, opacity: 0 }}
+                animate={{ rotate: 0, opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                className="flex"
+              >
+                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+              </motion.span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile dropdown */}
+      {/* Mobile dropdown — glass panel, 48px touch targets */}
+      <AnimatePresence>
         {mobileOpen && (
-          <div
-            className="sm:hidden border-t px-4 py-4 flex flex-col gap-2"
-            style={{ borderColor: 'var(--nav-border-scrolled)', background: 'var(--nav-bg-scrolled)' }}
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+            className="sm:hidden border-t overflow-hidden"
+            style={{ borderColor: 'var(--nav-border-scrolled)', background: 'var(--nav-bg-scrolled)',
+              backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }}
           >
-            <NavLink
-              to="/fixtures"
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all
-                 ${isActive
-                   ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
-                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
-              }
-            >
-              <Calendar size={16} />
-              Fixtures
-            </NavLink>
+            <div className="px-4 py-4 flex flex-col gap-2">
+              <NavLink
+                to="/fixtures"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-all
+                   ${isActive
+                     ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
+                }
+              >
+                Fixtures
+              </NavLink>
 
-            <NavLink
-              to="/wallchart"
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all
-                 ${isActive
-                   ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
-                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
-              }
-            >
-              <Trophy size={16} />
-              Wall Chart
-            </NavLink>
+              <NavLink
+                to="/wallchart"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-all
+                   ${isActive
+                     ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
+                }
+              >
+                Wall Chart
+              </NavLink>
 
-            <div className="pt-2 border-t" style={{ borderColor: 'var(--border-glass)' }}>
-              <TimezoneSelector value={timezone} onChange={setTimezone} compact />
+              <div className="pt-3 mt-1 border-t flex items-center min-h-[48px]"
+                style={{ borderColor: 'var(--border-glass)' }}>
+                <TimezoneSelector value={timezone} onChange={setTimezone} compact />
+              </div>
             </div>
-          </div>
+          </motion.div>
         )}
-      </nav>
-    </>
+      </AnimatePresence>
+    </nav>
   );
 }

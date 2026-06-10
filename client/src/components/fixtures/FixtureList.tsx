@@ -59,8 +59,10 @@ export default function FixtureList({ fixtures, timezone }: Props) {
     <div className="space-y-10">
       {groups.map(group => (
         <div key={group.dateKey}>
-          {/* Date header */}
-          <div className="flex items-center gap-4 mb-4">
+          {/* Date header — gold accent dot anchors the divider */}
+          <div className="flex items-center gap-3 mb-4">
+            <span className="w-1.5 h-1.5 rounded-full shrink-0"
+              style={{ background: 'var(--accent-gold)', boxShadow: '0 0 6px var(--accent-gold-glow)' }} />
             <h3 className="text-[11px] font-semibold tracking-[0.12em] uppercase whitespace-nowrap"
               style={{ color: 'var(--text-muted)' }}>
               {group.label}
@@ -71,8 +73,8 @@ export default function FixtureList({ fixtures, timezone }: Props) {
             </span>
           </div>
 
-          {/* 2-col grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Responsive card grid — 3 columns on very wide screens */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4 min-[1440px]:gap-5">
             {group.fixtures.map(fixture => (
               <FixtureCard
                 key={fixture.id}
