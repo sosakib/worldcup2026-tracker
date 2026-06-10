@@ -43,10 +43,12 @@ export default function Navbar() {
           {/* Logo */}
           <Link to="/fixtures" className="flex items-center gap-3 group shrink-0">
             <img
-              src="/assets/logo/fifa_trophy.png"
+              src={theme === 'dark'
+                ? '/assets/logo/fifa_trophy_dark.png'
+                : '/assets/logo/fifa_trophy_light.png'}
               alt="FIFA World Cup Trophy"
-              className="h-10 sm:h-10 h-8 w-auto object-contain"
-              style={{ mixBlendMode: 'multiply' }}
+              className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300
+                group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(212,175,55,0.35)]"
             />
             <div className="flex flex-col leading-tight">
               <span className="text-[10px] font-semibold tracking-[0.2em] uppercase"

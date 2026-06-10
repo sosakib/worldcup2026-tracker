@@ -18,7 +18,7 @@ export default function CountdownTimer({ targetDate, compact = false }: Props) {
 
   if (compact) {
     return (
-      <span className="font-mono text-[10px] text-[#6b6b7b] tabular tracking-wide">
+      <span className="font-mono text-[10px] tabular tracking-wide" style={{ color: 'var(--text-muted)' }}>
         {String(countdown.days).padStart(2, '0')}d{' '}
         {String(countdown.hours).padStart(2, '0')}h{' '}
         {String(countdown.minutes).padStart(2, '0')}m{' '}
@@ -38,11 +38,13 @@ export default function CountdownTimer({ targetDate, compact = false }: Props) {
     <div className="flex items-center gap-1.5">
       {units.map(({ label, value }) => (
         <div key={label} className="flex flex-col items-center gap-0.5">
-          <span className="font-black text-sm tabular text-[#d4af37] w-8 text-center
-            bg-[rgba(212,175,55,0.08)] border border-[rgba(212,175,55,0.2)] rounded-lg px-1.5 py-1">
+          <span className="font-black text-sm tabular w-8 text-center rounded-lg px-1.5 py-1"
+            style={{ color: 'var(--accent-gold)', background: 'var(--accent-gold-soft)',
+              border: '1px solid var(--border-gold)' }}>
             {String(value).padStart(2, '0')}
           </span>
-          <span className="text-[8px] font-semibold text-[#4a4a5a] tracking-widest">{label}</span>
+          <span className="text-[8px] font-semibold tracking-widest"
+            style={{ color: 'var(--text-muted)' }}>{label}</span>
         </div>
       ))}
     </div>

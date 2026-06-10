@@ -12,12 +12,12 @@ export default function TimezoneSelector({ value, onChange, compact }: Props) {
 
   return (
     <div className="flex items-center gap-2">
-      <Globe size={13} className="text-text-dim shrink-0" />
+      <Globe size={13} className="shrink-0" style={{ color: 'var(--text-muted)' }} />
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="bg-bg-elevated border border-border text-text-muted text-xs rounded px-2 py-1.5
-          focus:outline-none focus:border-accent-gold/50 cursor-pointer"
+        className="glass-input text-xs rounded px-2 py-1.5 cursor-pointer"
+        style={{ color: 'var(--text-secondary)' }}
         aria-label="Select timezone"
       >
         {TIMEZONE_OPTIONS.map(tz => (
@@ -27,7 +27,8 @@ export default function TimezoneSelector({ value, onChange, compact }: Props) {
         ))}
       </select>
       {current && (
-        <span className="font-mono text-[10px] text-accent-gold/70 hidden sm:inline">
+        <span className="font-mono text-[10px] hidden sm:inline"
+          style={{ color: 'var(--accent-gold)', opacity: 0.7 }}>
           {current.offset}
         </span>
       )}

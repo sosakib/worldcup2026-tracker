@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Globe, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
@@ -9,6 +9,8 @@ import { GROUPS, STAGES } from '../utils/constants';
 import { getIsoCode, getFlagUrl } from '../utils/flagUtils';
 import { buildTeamGradient } from '../lib/teamColors';
 
+const PAGE_SIZE = 24;
+
 export default function FixturesPage() {
   const { timezone } = useTimezone();
   const [selectedGroup, setSelectedGroup] = useState<string>();
@@ -18,6 +20,7 @@ export default function FixturesPage() {
   const [selectedDate, setSelectedDate] = useState<string>();
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const captureRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useFixtures({
@@ -26,9 +29,12 @@ export default function FixturesPage() {
     date: selectedDate,
     stage: selectedStage,
   });
+  // Unfiltered query for the tournament total (cached, dedupes with default view)
+  const { data: allData } = useFixtures({});
   const { data: teamsData } = useTeams();
 
   const allFixtures = data?.data || [];
+  const totalFixtures = allData?.count ?? 0;
   const teams = (teamsData?.data || [])
     .slice()
     .sort((a: any, b: any) => a.name.localeCompare(b.name));
@@ -40,6 +46,16 @@ export default function FixturesPage() {
         f.away_team_name.toLowerCase().includes(search.toLowerCase())
       )
     : allFixtures;
+
+  // Chunked rendering keeps initial paint fast with 104 cards.
+  // Download captures the full filtered list, so skip the cap while capturing.
+  const visibleFixtures = downloading ? fixtures : fixtures.slice(0, visibleCount);
+  const hasMore = !downloading && fixtures.length > visibleCount;
+
+  // Reset pagination when the result set changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedGroup, selectedTeamId, selectedStage, selectedDate, search]);
 
   const hasFilters = !!(selectedGroup || selectedTeamId || selectedStage || selectedDate || search);
   const selectedIso = selectedTeamName ? getIsoCode(selectedTeamName) : '';
@@ -65,10 +81,13 @@ export default function FixturesPage() {
     if (!captureRef.current) return;
     setDownloading(true);
     try {
+      // Let React flush the capture-only header/full list before snapshotting
+      await new Promise(resolve => setTimeout(resolve, 150));
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
       const dataUrl = await toPng(captureRef.current, {
         quality: 1.0,
         pixelRatio: 2,
-        backgroundColor: '#0a0a0f',
+        backgroundColor: isLight ? '#f0f2f5' : '#0a0a0f',
       });
       const link = document.createElement('a');
       link.download = `${selectedTeamName.replace(/\s+/g, '_')}_WorldCup2026.png`;
@@ -81,7 +100,10 @@ export default function FixturesPage() {
 
   return (
     <>
-      {/* Dynamic team-color background overlay */}
+      {/* Dynamic team-color background overlay.
+          Outer motion.div fades in/out; inner layer carries the gradient so
+          light mode can dial opacity/blur via .team-themed-bg without
+          fighting the framer-motion inline opacity. */}
       <AnimatePresence>
         {teamBg && (
           <motion.div
@@ -91,12 +113,9 @@ export default function FixturesPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7 }}
             className="fixed inset-0 z-[-1] pointer-events-none"
-            style={{
-              background: teamBg,
-              backgroundSize: '200% 200%',
-              animation: 'meshMove 20s ease infinite',
-            }}
-          />
+          >
+            <div className="team-themed-bg" style={{ background: teamBg }} />
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -111,7 +130,9 @@ export default function FixturesPage() {
             Fixtures
           </h1>
           <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
-            {fixtures.length} match{fixtures.length !== 1 ? 'es' : ''}
+            {hasFilters
+              ? `${fixtures.length} of ${totalFixtures} matches`
+              : `${fixtures.length} matches · June 11 — July 19, 2026`}
             {selectedTeamName ? ` · ${selectedTeamName}` : ''}
             {selectedGroup ? ` · Group ${selectedGroup}` : ''}
             {search ? ` · "${search}"` : ''}
@@ -134,7 +155,7 @@ export default function FixturesPage() {
                 else { setSelectedTeamId(undefined); setSelectedTeamName(''); }
               }}
               className="glass-input w-full appearance-none pl-9 pr-8 py-2 text-sm font-medium
-                cursor-pointer [color-scheme:dark] truncate"
+                cursor-pointer truncate"
               style={{ color: selectedTeamId ? 'var(--accent-gold)' : 'var(--text-secondary)',
                 borderColor: selectedTeamId ? 'var(--border-gold)' : undefined }}
             >
@@ -186,7 +207,7 @@ export default function FixturesPage() {
           <select
             value={selectedStage || ''}
             onChange={e => setSelectedStage(e.target.value || undefined)}
-            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
+            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer"
             style={{ color: 'var(--text-secondary)' }}
           >
             <option value="">All stages</option>
@@ -200,9 +221,10 @@ export default function FixturesPage() {
             type="date"
             value={selectedDate || ''}
             onChange={e => setSelectedDate(e.target.value || undefined)}
-            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer [color-scheme:dark]"
+            className="glass-input text-sm font-medium px-3 py-2 cursor-pointer"
             min="2026-06-11"
             max="2026-07-19"
+            aria-label="Filter by date"
           />
 
           {/* Download — only when team selected */}
@@ -291,7 +313,7 @@ export default function FixturesPage() {
               ))}
             </div>
           ) : (
-            <FixtureList fixtures={fixtures} timezone={timezone} />
+            <FixtureList fixtures={visibleFixtures} timezone={timezone} />
           )}
 
           {downloading && (
@@ -300,6 +322,21 @@ export default function FixturesPage() {
             </p>
           )}
         </div>
+
+        {/* Load more */}
+        {hasMore && (
+          <div className="flex justify-center mt-10">
+            <motion.button
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
+              className="glass-card px-8 py-3 text-sm font-bold tracking-wide cursor-pointer"
+              style={{ color: 'var(--accent-gold)' }}
+            >
+              Load More · {fixtures.length - visibleCount} remaining
+            </motion.button>
+          </div>
+        )}
       </motion.div>
     </>
   );
