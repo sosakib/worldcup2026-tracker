@@ -9,3 +9,5 @@ server-dev.log
 .claude/
 *.db-shm
 *.db-wal
+
+.vercel
