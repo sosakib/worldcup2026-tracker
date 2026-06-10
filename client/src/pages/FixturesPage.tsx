@@ -13,7 +13,7 @@ import { buildTeamGradient } from '../lib/teamColors';
 const PAGE_SIZE = 24;
 
 export default function FixturesPage() {
-  const { timezone } = useTimezone();
+  const { offsetMin } = useTimezone();
   const [selectedGroup, setSelectedGroup] = useState<string>();
   const [selectedTeamId, setSelectedTeamId] = useState<number>();
   const [selectedTeamName, setSelectedTeamName] = useState<string>('');
@@ -303,7 +303,7 @@ export default function FixturesPage() {
             ))}
           </div>
         ) : (
-          <FixtureList fixtures={visibleFixtures} timezone={timezone} />
+          <FixtureList fixtures={visibleFixtures} offsetMin={offsetMin} />
         )}
 
         {/* Load more */}
@@ -328,7 +328,7 @@ export default function FixturesPage() {
           ref={storyRef}
           teamName={selectedTeamName}
           fixtures={fixtures}
-          timezone={timezone}
+          offsetMin={offsetMin}
         />
       )}
     </>

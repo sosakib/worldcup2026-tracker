@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, ArrowRight, HelpCircle, Trophy } from 'lucide-react';
+import { MapPin, ArrowRight, HelpCircle, Trophy, Landmark } from 'lucide-react';
 import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 import { format24h, format12h } from '../../utils/timeUtils';
+import { getStadiumOffset, formatOffsetLabel } from '../../lib/timezone';
 import { STAGE_LABELS } from '../../utils/constants';
 import CountdownTimer from './CountdownTimer';
 
 interface Props {
   fixture: Fixture;
-  timezone: string;
+  offsetMin: number;
   index?: number;
 }
 
@@ -36,7 +37,7 @@ function TeamFlag({ name }: { name: string }) {
   );
 }
 
-export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
+export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
   const isFinished  = fixture.status === 'finished';
   const isPostponed = fixture.status === 'postponed';
   const isUpcoming  = !isFinished && !isPostponed;
@@ -46,8 +47,14 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
 
-  const time24 = fixture.match_date ? format24h(fixture.match_date, timezone) : '';
-  const time12 = fixture.match_date ? format12h(fixture.match_date, timezone) : null;
+  const time24 = fixture.match_date ? format24h(fixture.match_date, offsetMin) : '';
+  const time12 = fixture.match_date ? format12h(fixture.match_date, offsetMin) : null;
+
+  // Game local time at the stadium — hidden when it matches the user's zone
+  const stadiumOffset = getStadiumOffset(fixture.city);
+  const showStadiumTime = stadiumOffset !== null
+    && stadiumOffset !== offsetMin
+    && !!fixture.match_date;
 
   return (
     <motion.div
@@ -154,6 +161,14 @@ export default function FixtureCard({ fixture, timezone, index = 0 }: Props) {
                   </div>
                   {isUpcoming && fixture.match_date && (
                     <CountdownTimer targetDate={fixture.match_date} compact />
+                  )}
+                  {showStadiumTime && (
+                    <span className="flex items-center gap-1 text-[10px] font-medium whitespace-nowrap"
+                      style={{ color: 'var(--text-muted)' }}
+                      aria-label={`Stadium local time ${format24h(fixture.match_date, stadiumOffset!)} ${formatOffsetLabel(stadiumOffset!)}`}>
+                      <Landmark size={9} />
+                      Local {format24h(fixture.match_date, stadiumOffset!)} ({formatOffsetLabel(stadiumOffset!)})
+                    </span>
                   )}
                 </>
               )}

@@ -1,9 +1,10 @@
 import { Fixture } from '@shared/types';
+import { localDateKey, localDateLabel } from '../../utils/timeUtils';
 import FixtureCard from './FixtureCard';
 
 interface Props {
   fixtures: Fixture[];
-  timezone: string;
+  offsetMin: number;
 }
 
 interface DateGroup {
@@ -12,31 +13,25 @@ interface DateGroup {
   fixtures: Fixture[];
 }
 
-function groupByDate(fixtures: Fixture[], tz: string): DateGroup[] {
+/** Group fixtures by their calendar date in the active UTC offset */
+function groupByDate(fixtures: Fixture[], offsetMin: number): DateGroup[] {
   const map = new Map<string, Fixture[]>();
 
   for (const f of fixtures) {
     if (!f.match_date) continue;
-    const date = new Date(f.match_date);
-    const key = date.toLocaleDateString('en-US', {
-      timeZone: tz,
-      year: 'numeric', month: '2-digit', day: '2-digit'
-    });
+    const key = localDateKey(f.match_date, offsetMin);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(f);
   }
 
   return Array.from(map.entries()).map(([dateKey, fixtures]) => ({
     dateKey,
-    label: new Date(fixtures[0].match_date).toLocaleDateString('en-US', {
-      timeZone: tz,
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-    }).toUpperCase(),
+    label: localDateLabel(fixtures[0].match_date, offsetMin),
     fixtures,
   }));
 }
 
-export default function FixtureList({ fixtures, timezone }: Props) {
+export default function FixtureList({ fixtures, offsetMin }: Props) {
   if (fixtures.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -52,7 +47,7 @@ export default function FixtureList({ fixtures, timezone }: Props) {
     );
   }
 
-  const groups = groupByDate(fixtures, timezone);
+  const groups = groupByDate(fixtures, offsetMin);
   let cardIndex = 0;
 
   return (
@@ -79,7 +74,7 @@ export default function FixtureList({ fixtures, timezone }: Props) {
               <FixtureCard
                 key={fixture.id}
                 fixture={fixture}
-                timezone={timezone}
+                offsetMin={offsetMin}
                 index={cardIndex++}
               />
             ))}

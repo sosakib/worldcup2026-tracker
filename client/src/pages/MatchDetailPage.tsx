@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
 import { getFlagUrl, getIsoCode } from '../utils/flagUtils';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatMatchDateTime } from '../utils/timeUtils';
+import { formatMatchDateTime, format24h, dayjs } from '../utils/timeUtils';
+import { getStadiumOffset, formatOffsetLabel } from '../lib/timezone';
 import { STAGE_LABELS } from '../utils/constants';
 import { fetchMatch } from '../lib/staticApi';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
@@ -24,7 +25,7 @@ function useMatch(id: string | undefined) {
 export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, isError } = useMatch(id);
-  const { timezone } = useTimezone();
+  const { offsetMin } = useTimezone();
 
   if (isLoading) {
     return (
@@ -59,8 +60,12 @@ export default function MatchDetailPage() {
   const homeFlag = getFlagUrl(fixture.home_team_name, 'w160');
   const awayFlag = getFlagUrl(fixture.away_team_name, 'w160');
   const kickoffStr = fixture.match_date
-    ? formatMatchDateTime(fixture.match_date, timezone)
+    ? formatMatchDateTime(fixture.match_date, offsetMin)
     : 'TBD';
+  const stadiumOffset = getStadiumOffset(fixture.city);
+  const showStadiumTime = stadiumOffset !== null
+    && stadiumOffset !== offsetMin
+    && !!fixture.match_date;
 
   return (
     <motion.div
@@ -216,19 +221,20 @@ export default function MatchDetailPage() {
             {fixture.match_date && (
               <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 <Calendar size={13} />
-                {new Date(fixture.match_date).toLocaleDateString('en-US', {
-                  timeZone: timezone,
-                  weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
-                })}
+                {dayjs.utc(fixture.match_date).utcOffset(offsetMin).format('ddd, MMM D, YYYY')}
               </span>
             )}
             {fixture.match_date && (
               <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 <Clock size={13} />
-                {new Date(fixture.match_date).toLocaleTimeString('en-US', {
-                  timeZone: timezone,
-                  hour: '2-digit', minute: '2-digit'
-                })}
+                {format24h(fixture.match_date, offsetMin)} ({formatOffsetLabel(offsetMin)})
+              </span>
+            )}
+            {showStadiumTime && (
+              <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--accent-gold)' }}
+                aria-label={`Stadium local time ${format24h(fixture.match_date, stadiumOffset!)}`}>
+                <MapPin size={13} />
+                Local: {format24h(fixture.match_date, stadiumOffset!)} ({formatOffsetLabel(stadiumOffset!)})
               </span>
             )}
           </div>

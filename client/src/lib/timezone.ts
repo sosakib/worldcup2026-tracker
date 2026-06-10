@@ -1,72 +1,114 @@
 /**
- * Timezone detection and labeling utilities.
- * Detection uses the browser's Intl API; every helper degrades gracefully
- * on old engines or corrupted localStorage values.
+ * Offset-based timezone model.
+ *
+ * The picker offers pure UTC offsets (every real-world offset, 40 entries) —
+ * no city names, so nothing is missing or ambiguous. "Auto" follows the
+ * device's current offset. All match-time math downstream is
+ * dayjs.utc(date).utcOffset(minutes).
  */
 
 export const TIMEZONE_STORAGE_KEY = 'wc2026_timezone';
 export const TIMEZONE_MANUAL_KEY = 'wc2026_timezone_manual';
 
-/** Browser's IANA timezone, e.g. "America/New_York". Falls back to UTC. */
-export function detectUserTimezone(): string {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz && isValidTimezone(tz) ? tz : 'UTC';
-  } catch {
-    return 'UTC';
-  }
+export interface TimezoneEntry {
+  label: string;   // "UTC+06:00"
+  offset: number;  // minutes east of UTC
 }
 
-/** True if the runtime accepts the IANA name (guards hand-edited storage). */
-export function isValidTimezone(tz: string): boolean {
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Short UTC offset for a zone, e.g. "GMT+6" / "GMT-5". */
-export function getTimezoneOffset(timezone: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      timeZoneName: 'shortOffset',
-    }).formatToParts(new Date());
-    return parts.find(p => p.type === 'timeZoneName')?.value || 'GMT';
-  } catch {
-    // Legacy fallback: derive from Date for the *local* zone only
-    const min = -new Date().getTimezoneOffset();
-    const sign = min >= 0 ? '+' : '-';
-    return `GMT${sign}${Math.floor(Math.abs(min) / 60)}`;
-  }
-}
-
-/** "America/New_York" → "New York (GMT-5)" */
-export function formatTimezoneLabel(timezone: string): string {
-  const city = timezone.split('/').pop()?.replace(/_/g, ' ') || timezone;
-  return `${city} (${getTimezoneOffset(timezone)})`;
-}
-
-/** Curated list for the dropdown; detected zone is merged in dynamically. */
-export const COMMON_TIMEZONES: { label: string; value: string }[] = [
-  { label: 'UTC', value: 'UTC' },
-  { label: 'London', value: 'Europe/London' },
-  { label: 'Paris', value: 'Europe/Paris' },
-  { label: 'New York', value: 'America/New_York' },
-  { label: 'Chicago', value: 'America/Chicago' },
-  { label: 'Denver', value: 'America/Denver' },
-  { label: 'Los Angeles', value: 'America/Los_Angeles' },
-  { label: 'Toronto', value: 'America/Toronto' },
-  { label: 'Mexico City', value: 'America/Mexico_City' },
-  { label: 'São Paulo', value: 'America/Sao_Paulo' },
-  { label: 'Dubai', value: 'Asia/Dubai' },
-  { label: 'Mumbai', value: 'Asia/Kolkata' },
-  { label: 'Dhaka', value: 'Asia/Dhaka' },
-  { label: 'Singapore', value: 'Asia/Singapore' },
-  { label: 'Tokyo', value: 'Asia/Tokyo' },
-  { label: 'Seoul', value: 'Asia/Seoul' },
-  { label: 'Sydney', value: 'Australia/Sydney' },
-  { label: 'Auckland', value: 'Pacific/Auckland' },
+export const TIMEZONE_OFFSETS: TimezoneEntry[] = [
+  { label: 'UTC-12:00', offset: -720 },
+  { label: 'UTC-11:00', offset: -660 },
+  { label: 'UTC-10:30', offset: -630 },
+  { label: 'UTC-10:00', offset: -600 },
+  { label: 'UTC-09:30', offset: -570 },
+  { label: 'UTC-09:00', offset: -540 },
+  { label: 'UTC-08:00', offset: -480 },
+  { label: 'UTC-07:00', offset: -420 },
+  { label: 'UTC-06:00', offset: -360 },
+  { label: 'UTC-05:00', offset: -300 },
+  { label: 'UTC-04:30', offset: -270 },
+  { label: 'UTC-04:00', offset: -240 },
+  { label: 'UTC-03:30', offset: -210 },
+  { label: 'UTC-03:00', offset: -180 },
+  { label: 'UTC-02:00', offset: -120 },
+  { label: 'UTC-01:00', offset: -60 },
+  { label: 'UTC+00:00', offset: 0 },
+  { label: 'UTC+01:00', offset: 60 },
+  { label: 'UTC+02:00', offset: 120 },
+  { label: 'UTC+03:00', offset: 180 },
+  { label: 'UTC+03:30', offset: 210 },
+  { label: 'UTC+04:00', offset: 240 },
+  { label: 'UTC+04:30', offset: 270 },
+  { label: 'UTC+05:00', offset: 300 },
+  { label: 'UTC+05:30', offset: 330 },
+  { label: 'UTC+05:45', offset: 345 },
+  { label: 'UTC+06:00', offset: 360 },
+  { label: 'UTC+06:30', offset: 390 },
+  { label: 'UTC+07:00', offset: 420 },
+  { label: 'UTC+08:00', offset: 480 },
+  { label: 'UTC+08:45', offset: 525 },
+  { label: 'UTC+09:00', offset: 540 },
+  { label: 'UTC+09:30', offset: 570 },
+  { label: 'UTC+10:00', offset: 600 },
+  { label: 'UTC+10:30', offset: 630 },
+  { label: 'UTC+11:00', offset: 660 },
+  { label: 'UTC+12:00', offset: 720 },
+  { label: 'UTC+12:45', offset: 765 },
+  { label: 'UTC+13:00', offset: 780 },
+  { label: 'UTC+14:00', offset: 840 },
 ];
+
+/** "+06:00" — padded, for labels */
+export function formatOffset(offsetMinutes: number): string {
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const h = String(Math.floor(abs / 60)).padStart(2, '0');
+  const m = String(abs % 60).padStart(2, '0');
+  return `${sign}${h}:${m}`;
+}
+
+/** "UTC+6" / "UTC-4:30" — compact, for inline chips */
+export function formatOffsetLabel(offsetMinutes: number): string {
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, '0')}`;
+}
+
+/**
+ * Device's current UTC offset as a TimezoneEntry. Snaps to the nearest
+ * 30 minutes when the exact offset isn't in the list (it always should be).
+ */
+export function detectLocalTimezone(): TimezoneEntry {
+  let offset = -new Date().getTimezoneOffset(); // JS sign is inverted
+  let match = TIMEZONE_OFFSETS.find(t => t.offset === offset);
+  if (!match) {
+    offset = Math.round(offset / 30) * 30;
+    match = TIMEZONE_OFFSETS.find(t => t.offset === offset);
+  }
+  return match || { label: `UTC${formatOffset(offset)}`, offset };
+}
+
+/**
+ * 2026 host-stadium offsets by venue city, June–July (DST in the US/Canada;
+ * Mexico abolished DST in 2022, so its cities stay at UTC-6).
+ */
+export const CITY_OFFSETS: Record<string, number> = {
+  // Eastern (EDT)
+  'Atlanta': -240, 'Boston': -240, 'Foxborough': -240, 'Miami Gardens': -240,
+  'East Rutherford': -240, 'New York': -240, 'Philadelphia': -240, 'Toronto': -240,
+  // Central (CDT)
+  'Arlington': -300, 'Dallas': -300, 'Houston': -300, 'Kansas City': -300,
+  // Mexico (no DST)
+  'Mexico City': -360, 'Zapopan': -360, 'Guadalajara': -360, 'Monterrey': -360,
+  // Pacific (PDT)
+  'Inglewood': -420, 'Los Angeles': -420, 'Santa Clara': -420,
+  'San Francisco': -420, 'Seattle': -420, 'Vancouver': -420,
+};
+
+/** Stadium offset for a fixture's city, or null when unknown */
+export function getStadiumOffset(city?: string | null): number | null {
+  if (!city) return null;
+  return CITY_OFFSETS[city] ?? null;
+}

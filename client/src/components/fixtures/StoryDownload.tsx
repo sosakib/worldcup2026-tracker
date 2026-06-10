@@ -1,13 +1,13 @@
 import { forwardRef } from 'react';
 import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
-import { format12h, dayjs } from '../../utils/timeUtils';
+import { format12h, shortDate } from '../../utils/timeUtils';
 import { STAGE_LABELS } from '../../utils/constants';
 
 interface Props {
   teamName: string;
   fixtures: Fixture[];
-  timezone: string;
+  offsetMin: number;
 }
 
 /**
@@ -16,7 +16,7 @@ interface Props {
  * Always dark — story exports look premium on any feed.
  */
 const StoryDownload = forwardRef<HTMLDivElement, Props>(
-  ({ teamName, fixtures, timezone }, ref) => {
+  ({ teamName, fixtures, offsetMin }, ref) => {
     const shown = fixtures.slice(0, 5); // 9:16 fits ~5 fixture blocks comfortably
 
     return (
@@ -71,9 +71,9 @@ const StoryDownload = forwardRef<HTMLDivElement, Props>(
           {shown.map((match, i) => {
             const homeIso = getIsoCode(match.home_team_name);
             const awayIso = getIsoCode(match.away_team_name);
-            const t = match.match_date ? format12h(match.match_date, timezone) : null;
+            const t = match.match_date ? format12h(match.match_date, offsetMin) : null;
             const dateStr = match.match_date
-              ? dayjs.utc(match.match_date).tz(timezone).format('ddd, MMM D')
+              ? shortDate(match.match_date, offsetMin)
               : 'TBD';
             const label = match.stage === 'group'
               ? `GROUP ${match.group_name}`
