@@ -4,7 +4,7 @@ import { MapPin, ArrowRight, HelpCircle, Trophy, Landmark } from 'lucide-react';
 import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 import { format24h, format12h } from '../../utils/timeUtils';
-import { getStadiumOffset, formatOffsetLabel } from '../../lib/timezone';
+import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../../lib/timezone';
 import { STAGE_LABELS } from '../../utils/constants';
 import CountdownTimer from './CountdownTimer';
 
@@ -191,7 +191,7 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
               <span className="flex items-center gap-1.5 text-xs"
                 style={{ color: 'var(--text-muted)' }}>
                 <MapPin size={11} />
-                {fixture.city}
+                {cityWithCountry(fixture.city)}
               </span>
             ) : <span />}
 

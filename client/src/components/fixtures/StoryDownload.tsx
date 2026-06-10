@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 import { format12h, shortDate } from '../../utils/timeUtils';
+import { cityWithCountry } from '../../lib/timezone';
 import { STAGE_LABELS } from '../../utils/constants';
 
 interface Props {
@@ -141,7 +142,7 @@ const StoryDownload = forwardRef<HTMLDivElement, Props>(
                   {match.venue && (
                     <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.4)',
                       margin: '6px 0 0' }}>
-                      {match.venue}{match.city ? `, ${match.city}` : ''}
+                      {match.venue}{match.city ? `, ${cityWithCountry(match.city)}` : ''}
                     </p>
                   )}
                 </div>

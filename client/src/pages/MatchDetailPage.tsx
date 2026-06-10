@@ -5,7 +5,7 @@ import { ArrowLeft, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
 import { getFlagUrl, getIsoCode } from '../utils/flagUtils';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatMatchDateTime, format24h, dayjs } from '../utils/timeUtils';
-import { getStadiumOffset, formatOffsetLabel } from '../lib/timezone';
+import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../lib/timezone';
 import { STAGE_LABELS } from '../utils/constants';
 import { fetchMatch } from '../lib/staticApi';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
@@ -215,7 +215,7 @@ export default function MatchDetailPage() {
               <span className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--text-muted)' }}>
                 <MapPin size={13} />
                 {fixture.venue}
-                {fixture.city ? `, ${fixture.city}` : ''}
+                {fixture.city ? `, ${cityWithCountry(fixture.city)}` : ''}
               </span>
             )}
             {fixture.match_date && (

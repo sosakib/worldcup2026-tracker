@@ -113,3 +113,25 @@ export function getStadiumOffset(city?: string | null): number | null {
   if (!city) return null;
   return CITY_OFFSETS[city] ?? null;
 }
+
+/** Host country per venue city (2026: USA / Mexico / Canada) */
+export const CITY_COUNTRY: Record<string, string> = {
+  // USA
+  'Arlington': 'USA', 'Atlanta': 'USA', 'Boston': 'USA', 'Dallas': 'USA',
+  'East Rutherford': 'USA', 'Foxborough': 'USA', 'Houston': 'USA',
+  'Inglewood': 'USA', 'Kansas City': 'USA', 'Los Angeles': 'USA',
+  'Miami Gardens': 'USA', 'New York': 'USA', 'Philadelphia': 'USA',
+  'San Francisco': 'USA', 'Santa Clara': 'USA', 'Seattle': 'USA',
+  // Mexico
+  'Guadalajara': 'Mexico', 'Guadalupe': 'Mexico', 'Mexico City': 'Mexico',
+  'Monterrey': 'Mexico', 'Zapopan': 'Mexico',
+  // Canada
+  'Toronto': 'Canada', 'Vancouver': 'Canada',
+};
+
+/** "Mexico City, Mexico" — city with its host country appended */
+export function cityWithCountry(city?: string | null): string {
+  if (!city) return '';
+  const country = CITY_COUNTRY[city];
+  return country ? `${city}, ${country}` : city;
+}
