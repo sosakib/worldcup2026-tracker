@@ -29,8 +29,8 @@ function TeamFlag({ name }: { name: string }) {
     <img
       src={getFlagUrl(name, 'w80')}
       alt={name}
-      className="w-10 h-7 sm:w-12 sm:h-8 rounded-md object-cover shadow-[0_2px_8px_rgba(0,0,0,0.3)]
-        border border-white/10 bg-white/5"
+      className="w-10 h-7 sm:w-12 sm:h-8 shrink-0 rounded-md object-cover
+        shadow-[0_2px_8px_rgba(0,0,0,0.3)] border border-white/10 bg-white/5"
       loading="lazy"
       onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
     />
@@ -118,20 +118,24 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
             )}
           </div>
 
-          {/* Teams + Score/Time */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          {/* Teams + Score/Time.
+              min-w-0 on the side columns lets long single-word names
+              (Switzerland, Herzegovina) wrap instead of forcing min-content
+              width and clipping at the card edge on narrow screens. */}
+          <div className="flex items-center gap-2 sm:gap-4">
 
             {/* Home team */}
-            <div className="flex-1 flex flex-col items-center gap-2">
+            <div className="flex-1 min-w-0 flex flex-col items-center gap-2">
               <TeamFlag name={fixture.home_team_name} />
-              <p className="font-bold text-sm sm:text-base lg:text-lg text-center leading-tight"
+              <p className="w-full font-bold text-sm sm:text-base lg:text-lg text-center leading-tight
+                  break-words hyphens-auto"
                 style={{ color: homeIso ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                 {fixture.home_team_name}
               </p>
             </div>
 
             {/* Center: score, or 12h kickoff time */}
-            <div className="flex flex-col items-center gap-1 px-2 shrink-0 min-w-[88px]">
+            <div className="flex flex-col items-center gap-1 px-1 sm:px-2 shrink-0 sm:min-w-[88px]">
               {isFinished ? (
                 <>
                   <div className="font-black text-4xl tabular tracking-tight text-gold">
@@ -161,11 +165,12 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
                     <CountdownTimer targetDate={fixture.match_date} compact />
                   )}
                   {showStadiumTime && (
-                    <span className="flex items-center gap-1 text-[10px] font-medium whitespace-nowrap"
+                    <span className="flex items-center justify-center gap-1 text-[10px] font-medium
+                        text-center leading-tight"
                       style={{ color: 'var(--text-muted)' }}
                       aria-label={`Stadium local time ${format24h(fixture.match_date, stadiumOffset!)} ${formatOffsetLabel(stadiumOffset!)}`}>
-                      <Landmark size={9} />
-                      Local {format24h(fixture.match_date, stadiumOffset!)} ({formatOffsetLabel(stadiumOffset!)})
+                      <Landmark size={9} className="shrink-0" />
+                      <span>Local {format24h(fixture.match_date, stadiumOffset!)} ({formatOffsetLabel(stadiumOffset!)})</span>
                     </span>
                   )}
                 </>
@@ -173,9 +178,10 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
             </div>
 
             {/* Away team */}
-            <div className="flex-1 flex flex-col items-center gap-2">
+            <div className="flex-1 min-w-0 flex flex-col items-center gap-2">
               <TeamFlag name={fixture.away_team_name} />
-              <p className="font-bold text-sm sm:text-base lg:text-lg text-center leading-tight"
+              <p className="w-full font-bold text-sm sm:text-base lg:text-lg text-center leading-tight
+                  break-words hyphens-auto"
                 style={{ color: awayIso ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                 {fixture.away_team_name}
               </p>
@@ -186,16 +192,17 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
           <div className="flex items-center justify-between mt-4 pt-4"
             style={{ borderTop: '1px solid var(--border-glass)' }}>
             {fixture.city ? (
-              <span className="flex items-center gap-1.5 text-xs"
+              <span className="flex items-center gap-1.5 text-xs min-w-0 break-words"
                 style={{ color: 'var(--text-muted)' }}>
-                <MapPin size={11} />
-                {cityWithCountry(fixture.city)}
+                <MapPin size={11} className="shrink-0" />
+                <span className="min-w-0">{cityWithCountry(fixture.city)}</span>
               </span>
             ) : <span />}
 
             <Link
               to={`/match/${fixture.id}`}
-              className="flex items-center gap-1 text-xs font-semibold transition-colors group/link"
+              className="flex items-center gap-1 text-xs font-semibold transition-colors group/link
+                shrink-0 whitespace-nowrap pl-2"
               style={{ color: 'var(--accent-gold)' }}
               onMouseEnter={e => (e.currentTarget.style.color = '#f0e68c')}
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent-gold)')}
