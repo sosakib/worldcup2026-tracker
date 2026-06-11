@@ -202,7 +202,7 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
             <Link
               to={`/match/${fixture.id}`}
               className="flex items-center gap-1 text-xs font-semibold transition-colors group/link
-                shrink-0 whitespace-nowrap pl-2"
+                shrink-0 whitespace-nowrap pl-2 min-h-[44px] -my-3.5"
               style={{ color: 'var(--accent-gold)' }}
               onMouseEnter={e => (e.currentTarget.style.color = '#f0e68c')}
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent-gold)')}

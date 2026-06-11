@@ -86,7 +86,7 @@ export default function MatchDetailPage() {
       </Link>
 
       {/* Hero scoreboard */}
-      <div className="glass-panel p-8 sm:p-10 mb-6 relative overflow-hidden"
+      <div className="glass-panel p-5 sm:p-10 mb-6 relative overflow-hidden"
         style={isFinal ? { borderColor: 'var(--border-gold)', boxShadow: 'var(--shadow-gold-lg)' } : undefined}>
 
         {/* Background flags */}
@@ -126,11 +126,13 @@ export default function MatchDetailPage() {
             )}
           </div>
 
-          {/* Main match display */}
-          <div className="flex items-center justify-between gap-6">
+          {/* Main match display.
+              min-w-0 + wrapping mirrors the fixture-card fix: long names
+              (Bosnia and Herzegovina) wrap instead of clipping on phones. */}
+          <div className="flex items-center justify-between gap-3 sm:gap-6">
 
             {/* Home team */}
-            <div className="flex-1 flex flex-col items-center gap-4">
+            <div className="flex-1 min-w-0 flex flex-col items-center gap-3 sm:gap-4">
               {homeIso ? (
                 <img
                   src={homeFlag}
@@ -145,13 +147,15 @@ export default function MatchDetailPage() {
                   <Trophy size={20} style={{ color: 'var(--text-muted)' }} />
                 </div>
               )}
-              <p className="font-bold text-xl text-center" style={{ color: 'var(--text-primary)' }}>
+              <p className="w-full font-bold text-sm sm:text-xl text-center leading-tight
+                  break-words hyphens-auto"
+                style={{ color: 'var(--text-primary)' }}>
                 {fixture.home_team_name}
               </p>
             </div>
 
             {/* Score / Time */}
-            <div className="flex flex-col items-center gap-2 px-4 shrink-0 min-w-[120px]">
+            <div className="flex flex-col items-center gap-2 px-2 sm:px-4 shrink-0 sm:min-w-[120px]">
               {isFinished ? (
                 <>
                   <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
@@ -187,7 +191,7 @@ export default function MatchDetailPage() {
             </div>
 
             {/* Away team */}
-            <div className="flex-1 flex flex-col items-center gap-4">
+            <div className="flex-1 min-w-0 flex flex-col items-center gap-3 sm:gap-4">
               {awayIso ? (
                 <img
                   src={awayFlag}
@@ -202,7 +206,9 @@ export default function MatchDetailPage() {
                   <Trophy size={20} style={{ color: 'var(--text-muted)' }} />
                 </div>
               )}
-              <p className="font-bold text-xl text-center" style={{ color: 'var(--text-primary)' }}>
+              <p className="w-full font-bold text-sm sm:text-xl text-center leading-tight
+                  break-words hyphens-auto"
+                style={{ color: 'var(--text-primary)' }}>
                 {fixture.away_team_name}
               </p>
             </div>
