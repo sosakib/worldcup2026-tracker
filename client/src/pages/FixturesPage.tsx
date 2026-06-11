@@ -4,6 +4,10 @@ import { Search, X, Globe, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { useFixtures, useTeams } from '../hooks/useFixtures';
 import { useTimezone } from '../hooks/useTimezone';
+import { useLiveMatches } from '../hooks/useLiveMatches';
+import { isInPlay } from '../lib/liveMatch';
+import FixtureCard from '../components/fixtures/FixtureCard';
+import LiveBadge from '../components/fixtures/LiveBadge';
 import FixtureList from '../components/fixtures/FixtureList';
 import StoryDownload from '../components/fixtures/StoryDownload';
 import { GROUPS, STAGES } from '../utils/constants';
@@ -48,9 +52,17 @@ export default function FixturesPage() {
       )
     : allFixtures;
 
+  // Live state (simulated until a real feed exists); in-play matches are
+  // lifted into the Live Now rail and excluded from the date-grouped list.
+  const liveMap = useLiveMatches(fixtures);
+  const liveNow = fixtures.filter(f => isInPlay(liveMap.get(f.id)));
+  const scheduled = liveNow.length
+    ? fixtures.filter(f => !isInPlay(liveMap.get(f.id)))
+    : fixtures;
+
   // Chunked rendering keeps initial paint fast with 104 cards
-  const visibleFixtures = fixtures.slice(0, visibleCount);
-  const hasMore = fixtures.length > visibleCount;
+  const visibleFixtures = scheduled.slice(0, visibleCount);
+  const hasMore = scheduled.length > visibleCount;
 
   // Reset pagination when the result set changes
   useEffect(() => {
@@ -294,6 +306,29 @@ export default function FixturesPage() {
           )}
         </AnimatePresence>
 
+        {/* Live Now rail - in-play matches sorted to the top */}
+        {liveNow.length > 0 && (
+          <div className="mb-10">
+            <div className="flex items-center gap-3 mb-4">
+              <LiveBadge />
+              <h2 className="text-[11px] font-semibold tracking-[0.12em] uppercase"
+                style={{ color: 'var(--text-muted)' }}>
+                Live Now
+              </h2>
+              <div className="flex-1 h-px" style={{ background: 'var(--live-red-glow)' }} />
+              <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                simulated demo data
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
+              {liveNow.map((f, i) => (
+                <FixtureCard key={f.id} fixture={f} offsetMin={offsetMin} index={i}
+                  live={liveMap.get(f.id)} />
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Fixture list */}
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
@@ -303,7 +338,7 @@ export default function FixturesPage() {
             ))}
           </div>
         ) : (
-          <FixtureList fixtures={visibleFixtures} offsetMin={offsetMin} />
+          <FixtureList fixtures={visibleFixtures} offsetMin={offsetMin} liveMap={liveMap} />
         )}
 
         {/* Load more */}
@@ -316,7 +351,7 @@ export default function FixturesPage() {
               className="glass-card px-8 py-3 text-sm font-bold tracking-wide cursor-pointer"
               style={{ color: 'var(--accent-gold)' }}
             >
-              Load More · {fixtures.length - visibleCount} remaining
+              Load More · {scheduled.length - visibleCount} remaining
             </motion.button>
           </div>
         )}

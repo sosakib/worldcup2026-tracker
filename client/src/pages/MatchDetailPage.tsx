@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -8,7 +9,15 @@ import { formatMatchDateTime, format24h, dayjs } from '../utils/timeUtils';
 import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../lib/timezone';
 import { STAGE_LABELS } from '../utils/constants';
 import { fetchMatch } from '../lib/staticApi';
+import { useLiveMatch } from '../hooks/useLiveMatches';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
+import LiveScoreCenter from '../components/live/LiveScoreCenter';
+
+// Timeline + stats are a lazy chunk: loaded only inside a live window
+const LiveTimeline = lazy(() =>
+  import('../components/live/LivePanels').then(m => ({ default: m.LiveTimeline })));
+const LiveStats = lazy(() =>
+  import('../components/live/LivePanels').then(m => ({ default: m.LiveStats })));
 
 function useMatch(id: string | undefined) {
   return useQuery({
@@ -26,6 +35,7 @@ export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, isError } = useMatch(id);
   const { offsetMin } = useTimezone();
+  const live = useLiveMatch(data?.fixture);
 
   if (isLoading) {
     return (
@@ -156,7 +166,9 @@ export default function MatchDetailPage() {
 
             {/* Score / Time */}
             <div className="flex flex-col items-center gap-2 px-2 sm:px-4 shrink-0 sm:min-w-[120px]">
-              {isFinished ? (
+              {live ? (
+                <LiveScoreCenter fixture={fixture} live={live} />
+              ) : isFinished ? (
                 <>
                   <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
                     {fixture.home_score ?? 0}
@@ -246,6 +258,17 @@ export default function MatchDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Live timeline + stats while inside the live window */}
+      {live && (
+        <Suspense fallback={
+          <div className="glass-card h-40 animate-pulse mb-6"
+            style={{ background: 'var(--bg-glass-strong)' }} />
+        }>
+          <LiveTimeline fixture={fixture} live={live} />
+          <LiveStats fixture={fixture} live={live} />
+        </Suspense>
+      )}
 
       {/* Stats panels — visible when there's data */}
       {data.events && data.events.length > 0 && (

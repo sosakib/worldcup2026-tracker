@@ -39,6 +39,11 @@
     --shadow-gold-lg: 0 0 40px rgba(212, 175, 55, 0.45);
     --shadow-cyan:   0 0 20px rgba(0, 240, 255, 0.3);
 
+    /* Live match */
+    --live-red:      #ef4444;
+    --live-red-soft: rgba(239, 68, 68, 0.12);
+    --live-red-glow: rgba(239, 68, 68, 0.30);
+
     /* Navbar */
     --nav-bg: rgba(10, 10, 15, 0.75);
     --nav-bg-scrolled: rgba(10, 10, 15, 0.92);
@@ -74,6 +79,10 @@
     --shadow-gold:   0 0 20px rgba(184, 148, 31, 0.2);
     --shadow-gold-lg: 0 0 40px rgba(184, 148, 31, 0.3);
     --shadow-cyan:   0 0 20px rgba(0, 148, 168, 0.2);
+
+    --live-red:      #dc2626;
+    --live-red-soft: rgba(220, 38, 38, 0.10);
+    --live-red-glow: rgba(220, 38, 38, 0.25);
 
     --nav-bg: rgba(240, 242, 245, 0.80);
     --nav-bg-scrolled: rgba(255, 255, 255, 0.92);
@@ -452,6 +461,74 @@
     }
   }
 
+  /* ── Live match treatment ──────────────────────────────────────────────
+     The pulsing dot is a deliberate exception to the no-pulse rule: it
+     conveys REAL semantic state (match in play right now) - the universal
+     sports-broadcast convention - and is the only pulsing element in the
+     app. Gated behind prefers-reduced-motion. */
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--live-red-soft);
+    border: 1px solid var(--live-red-glow);
+    color: var(--live-red);
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--live-red);
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .live-dot {
+      animation: livePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  }
+
+  /* Live card: red hairline + soft glow + faint warm tint, layered over the
+     normal glass surface so card height and layout stay identical. */
+  .glass-card-live {
+    border-color: var(--live-red-glow) !important;
+    box-shadow: var(--shadow-glass), 0 0 18px var(--live-red-glow);
+  }
+
+  .glass-card-live::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg, var(--live-red-soft), transparent 55%);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* Timeline rail for the live events feed */
+  .live-timeline {
+    position: relative;
+    padding-left: 20px;
+  }
+
+  .live-timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--border-glass);
+  }
+
   /* Knockout stage badge — cyan accent to distinguish from group badges */
   .stage-badge {
     display: inline-flex;
@@ -521,6 +598,11 @@
 }
 
 /* ─── Keyframes ────────────────────────────────────────────────────────── */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(1.15); }
+}
+
 @keyframes goldShimmer {
   0%   { background-position: -200% center; }
   100% { background-position: 200% center; }

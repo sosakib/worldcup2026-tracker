@@ -5,13 +5,17 @@ import { Fixture } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 import { format24h, format12h } from '../../utils/timeUtils';
 import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../../lib/timezone';
+import { LiveMatchData, isInPlay } from '../../lib/liveMatch';
 import { STAGE_LABELS } from '../../utils/constants';
 import CountdownTimer from './CountdownTimer';
+import LiveBadge from './LiveBadge';
 
 interface Props {
   fixture: Fixture;
   offsetMin: number;
   index?: number;
+  /** Live/simulated state for this fixture, when inside its live window */
+  live?: LiveMatchData | null;
 }
 
 /** Flag image, or a dashed "?" placeholder for TBD / unresolved knockout slots */
@@ -37,12 +41,17 @@ function TeamFlag({ name }: { name: string }) {
   );
 }
 
-export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
-  const isFinished  = fixture.status === 'finished';
+export default function FixtureCard({ fixture, offsetMin, index = 0, live }: Props) {
+  const inPlay      = isInPlay(live);
+  const simFinished = !!live && live.phase === 'finished';
+  const isFinished  = fixture.status === 'finished' || simFinished;
   const isPostponed = fixture.status === 'postponed';
-  const isUpcoming  = !isFinished && !isPostponed;
+  const isUpcoming  = !isFinished && !isPostponed && !inPlay;
   const isFinal     = fixture.stage === 'final';
   const stageLabel  = fixture.stage ? STAGE_LABELS[fixture.stage] : undefined;
+
+  const homeScore = live ? live.homeScore : fixture.home_score ?? 0;
+  const awayScore = live ? live.awayScore : fixture.away_score ?? 0;
 
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
@@ -63,8 +72,9 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
       transition={{ delay: Math.min(index, 10) * 0.04, duration: 0.3, ease: 'easeOut' }}
     >
       <div
-        className="glass-card relative overflow-hidden group min-h-[160px] sm:min-h-[180px]"
-        style={isFinal ? { borderColor: 'var(--border-gold)', boxShadow: 'var(--shadow-gold)' } : undefined}
+        className={`glass-card relative overflow-hidden group min-h-[160px] sm:min-h-[180px]
+          ${inPlay ? 'glass-card-live' : ''}`}
+        style={isFinal && !inPlay ? { borderColor: 'var(--border-gold)', boxShadow: 'var(--shadow-gold)' } : undefined}
       >
 
         {/* Separated flag backgrounds — visible on all breakpoints */}
@@ -104,7 +114,9 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
               )}
             </div>
 
-            {isPostponed ? (
+            {inPlay ? (
+              <LiveBadge clock={live!.clock} />
+            ) : isPostponed ? (
               <span className="text-xs font-semibold rounded-full px-3 py-0.5 shrink-0"
                 style={{ color: 'var(--accent-rose)', background: 'var(--accent-rose-soft)',
                   border: '1px solid var(--accent-rose-soft)' }}>
@@ -134,14 +146,36 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
               </p>
             </div>
 
-            {/* Center: score, or 12h kickoff time */}
+            {/* Center: live score, final score, or 12h kickoff time */}
             <div className="flex flex-col items-center gap-1 px-1 sm:px-2 shrink-0 sm:min-w-[88px]">
-              {isFinished ? (
+              {inPlay ? (
+                <>
+                  {/* key on the score so a goal re-mounts the node with a pop */}
+                  <motion.div
+                    key={`${homeScore}-${awayScore}`}
+                    initial={{ scale: 1.25 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                    className="font-black text-4xl tabular tracking-tight"
+                    style={{ color: 'var(--text-primary)' }}
+                    aria-live="polite"
+                    aria-label={`${fixture.home_team_name} ${homeScore}, ${fixture.away_team_name} ${awayScore}, ${live!.clock}`}
+                  >
+                    {homeScore}
+                    <span className="mx-2 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
+                    {awayScore}
+                  </motion.div>
+                  <span className="text-[10px] font-bold tracking-widest uppercase tabular"
+                    style={{ color: 'var(--live-red)' }}>
+                    {live!.phase === 'halftime' ? 'Half-time' : live!.clock}
+                  </span>
+                </>
+              ) : isFinished ? (
                 <>
                   <div className="font-black text-4xl tabular tracking-tight text-gold">
-                    {fixture.home_score ?? 0}
+                    {homeScore}
                     <span className="mx-2 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
-                    {fixture.away_score ?? 0}
+                    {awayScore}
                   </div>
                   <span className="text-[10px] font-semibold tracking-widest uppercase"
                     style={{ color: 'var(--text-muted)' }}>

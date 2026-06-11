@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
 import { Fixture } from '@shared/types';
 import { localDateKey, localDateLabel } from '../../utils/timeUtils';
+import { LiveMatchData } from '../../lib/liveMatch';
 import FixtureCard from './FixtureCard';
 
 interface Props {
   fixtures: Fixture[];
   offsetMin: number;
+  liveMap?: Map<number, LiveMatchData>;
 }
 
 interface DateGroup {
@@ -32,7 +34,7 @@ function groupByDate(fixtures: Fixture[], offsetMin: number): DateGroup[] {
   }));
 }
 
-export default function FixtureList({ fixtures, offsetMin }: Props) {
+export default function FixtureList({ fixtures, offsetMin, liveMap }: Props) {
   if (fixtures.length === 0) {
     return (
       <motion.div
@@ -82,6 +84,7 @@ export default function FixtureList({ fixtures, offsetMin }: Props) {
                 fixture={fixture}
                 offsetMin={offsetMin}
                 index={cardIndex++}
+                live={liveMap?.get(fixture.id) ?? null}
               />
             ))}
           </div>
