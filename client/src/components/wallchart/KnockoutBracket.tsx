@@ -216,7 +216,7 @@ export default function KnockoutBracket({ knockout }: Props) {
               style={{ color: 'var(--text-muted)' }}>
               Champion
             </span>
-            <span className={`font-bold text-lg ${champion ? 'winner-shimmer' : ''}`}
+            <span className={`font-display text-xl tracking-[0.02em] uppercase ${champion ? 'winner-shimmer' : ''}`}
               style={!champion ? { color: 'var(--text-muted)' } : undefined}>
               {champion || 'TBD'}
             </span>

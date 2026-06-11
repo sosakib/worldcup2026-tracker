@@ -4,11 +4,6 @@ import { useWallChart } from '../hooks/useStandings';
 import GroupCard from '../components/wallchart/GroupCard';
 import KnockoutBracket from '../components/wallchart/KnockoutBracket';
 
-const container = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.04 } },
-};
-
 export default function WallChartPage() {
   const { data, isLoading } = useWallChart();
   const wallchart = data?.data;
@@ -23,7 +18,8 @@ export default function WallChartPage() {
       {/* Group Stage header */}
       <div className="flex items-center gap-4 mb-8">
         <div>
-          <h1 className="text-4xl font-black tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="font-display text-4xl lg:text-5xl tracking-[0.01em] uppercase"
+            style={{ color: 'var(--text-primary)' }}>
             Wall Chart
           </h1>
           <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
@@ -46,16 +42,11 @@ export default function WallChartPage() {
           ))}
         </div>
       ) : wallchart?.groups && wallchart.groups.length > 0 ? (
-        <motion.div
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-14"
-        >
-          {wallchart.groups.map((group: any, i: number) => (
-            <GroupCard key={group.group_name} group={group} index={i} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-14">
+          {wallchart.groups.map((group: any) => (
+            <GroupCard key={group.group_name} group={group} />
           ))}
-        </motion.div>
+        </div>
       ) : (
         <div className="glass-card p-10 text-center mb-14">
           <Trophy size={40} className="mx-auto mb-4" style={{ color: 'var(--accent-gold-glow)' }} />

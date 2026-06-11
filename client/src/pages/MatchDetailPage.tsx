@@ -154,7 +154,7 @@ export default function MatchDetailPage() {
             <div className="flex flex-col items-center gap-2 px-4 shrink-0 min-w-[120px]">
               {isFinished ? (
                 <>
-                  <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gradient-gold">
+                  <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
                     {fixture.home_score ?? 0}
                     <span className="mx-3 font-light text-5xl" style={{ color: 'var(--text-muted)' }}>:</span>
                     {fixture.away_score ?? 0}

@@ -4,23 +4,22 @@ import { getFlagUrl } from '../../utils/flagUtils';
 
 interface Props {
   group: GroupData;
-  index?: number;
 }
 
-export default function GroupCard({ group, index = 0 }: Props) {
+export default function GroupCard({ group }: Props) {
   const standings = group.standings || [];
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index, 10) * 0.04, duration: 0.3, ease: 'easeOut' }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
       className="glass-card overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3 flex items-center justify-between"
         style={{ borderBottom: '1px solid var(--border-glass)' }}>
-        <span className="text-xs font-black tracking-[0.15em] uppercase text-gradient-gold">
+        <span className="text-xs font-black tracking-[0.15em] uppercase text-gold">
           Group {group.group_name}
         </span>
         <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>

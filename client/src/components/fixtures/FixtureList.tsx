@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Fixture } from '@shared/types';
 import { localDateKey, localDateLabel } from '../../utils/timeUtils';
 import FixtureCard from './FixtureCard';
@@ -34,7 +35,12 @@ function groupByDate(fixtures: Fixture[], offsetMin: number): DateGroup[] {
 export default function FixtureList({ fixtures, offsetMin }: Props) {
   if (fixtures.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="flex flex-col items-center justify-center py-24 text-center"
+      >
         <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl mb-5"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-glass)' }}>
           ⚽
@@ -43,7 +49,7 @@ export default function FixtureList({ fixtures, offsetMin }: Props) {
         <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>
           Try adjusting your filters
         </p>
-      </div>
+      </motion.div>
     );
   }
 

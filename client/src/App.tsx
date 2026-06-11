@@ -6,13 +6,13 @@ import FixturesPage from './pages/FixturesPage';
 import WallChartPage from './pages/WallChartPage';
 import MatchDetailPage from './pages/MatchDetailPage';
 
+// Enter rises gently; exit is a faster plain fade (exits stay subtler than
+// enters, and the tool never makes the user wait for choreography).
 const pageVariants = {
-  initial:  { opacity: 0, y: 16 },
-  animate:  { opacity: 1, y: 0 },
-  exit:     { opacity: 0, y: -12 },
+  initial:  { opacity: 0, y: 8 },
+  animate:  { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } },
+  exit:     { opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } },
 };
-
-const pageTransition = { duration: 0.28, ease: 'easeInOut' };
 
 export default function App() {
   const location = useLocation();
@@ -32,7 +32,6 @@ export default function App() {
               initial="initial"
               animate="animate"
               exit="exit"
-              transition={pageTransition}
             >
               <Routes location={location}>
                 <Route path="/" element={<Navigate to="/fixtures" replace />} />

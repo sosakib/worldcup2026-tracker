@@ -5,7 +5,9 @@ export default {
     extend: {
       fontFamily: {
         sans:    ['Urbanist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Urbanist', 'system-ui', '-apple-system', 'sans-serif'],
+        // Display voice: ultra-condensed broadcast grotesque. Page titles,
+        // wordmark, champion moments ONLY - never UI labels, buttons, or data.
+        display: ['Anton', 'Urbanist', 'system-ui', 'sans-serif'],
         body:    ['Urbanist', 'system-ui', '-apple-system', 'sans-serif'],
         mono:    ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },

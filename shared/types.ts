@@ -148,23 +148,5 @@ export interface KnockoutMatch {
   slot_away?: string;
 }
 
-export type TimezoneOption = {
-  label: string;
-  value: string;
-  offset: string;
-};
-
-export const TIMEZONE_OPTIONS: TimezoneOption[] = [
-  { label: 'BST (GMT+6)', value: 'Asia/Dhaka', offset: '+06:00' },
-  { label: 'UTC (GMT+0)', value: 'UTC', offset: '+00:00' },
-  { label: 'IST (GMT+5:30)', value: 'Asia/Kolkata', offset: '+05:30' },
-  { label: 'EST (GMT-5)', value: 'America/New_York', offset: '-05:00' },
-  { label: 'CET (GMT+1)', value: 'Europe/Paris', offset: '+01:00' },
-  { label: 'PST (GMT-8)', value: 'America/Los_Angeles', offset: '-08:00' },
-  { label: 'AEST (GMT+10)', value: 'Australia/Sydney', offset: '+10:00' },
-  { label: 'BRT (GMT-3)', value: 'America/Sao_Paulo', offset: '-03:00' },
-  { label: 'GST (GMT+4)', value: 'Asia/Dubai', offset: '+04:00' },
-];
-
 export const GROUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] as const;
 export type GroupName = typeof GROUPS[number];

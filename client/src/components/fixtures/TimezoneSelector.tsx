@@ -25,7 +25,7 @@ export default function TimezoneSelector({ compact }: { compact?: boolean }) {
         style={{ color: 'var(--text-secondary)' }}
         aria-label="Select timezone (UTC offset)"
       >
-        <option value="auto">Auto — {detected.label}</option>
+        <option value="auto">Auto ({detected.label})</option>
         {TIMEZONE_OFFSETS.map(tz => (
           <option key={tz.offset} value={tz.offset}>
             {tz.label}

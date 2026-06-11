@@ -54,7 +54,7 @@ export default function Navbar() {
                 style={{ color: 'var(--text-secondary)' }}>
                 FIFA World Cup
               </span>
-              <span className="text-xl font-black tracking-tight"
+              <span className="font-display text-[22px] leading-none tracking-[0.01em]"
                 style={{ color: 'var(--text-primary)' }}>
                 2026
               </span>
@@ -69,15 +69,26 @@ export default function Navbar() {
 
           {/* Right controls */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Theme toggle */}
+            {/* Theme toggle - icon crossfades so the state change never snaps */}
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200
+              className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors duration-200
                 hover:bg-white/10 active:scale-95"
               style={{ color: 'var(--text-secondary)' }}
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={{ opacity: 0, rotate: -30 }}
+                  animate={{ opacity: 1, rotate: 0 }}
+                  exit={{ opacity: 0, rotate: 30 }}
+                  transition={{ duration: 0.14, ease: 'easeOut' }}
+                  className="flex"
+                >
+                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
 
             {/* Timezone — desktop only */}
@@ -90,7 +101,7 @@ export default function Navbar() {
               onClick={() => setMobileOpen(v => !v)}
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
-              className="sm:hidden w-11 h-11 rounded-xl flex items-center justify-center transition-all
+              className="sm:hidden w-11 h-11 rounded-xl flex items-center justify-center transition-colors
                 hover:bg-white/10 active:scale-95"
               style={{ color: 'var(--text-secondary)' }}
             >
@@ -125,7 +136,7 @@ export default function Navbar() {
                 to="/fixtures"
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-all
+                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-colors
                    ${isActive
                      ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
@@ -138,7 +149,7 @@ export default function Navbar() {
                 to="/wallchart"
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-all
+                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-colors
                    ${isActive
                      ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`

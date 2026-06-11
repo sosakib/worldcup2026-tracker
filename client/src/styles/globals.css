@@ -64,7 +64,7 @@
 
     --text-primary:   #1a1a2e;
     --text-secondary: #4a4a6a;
-    --text-muted:     #8888aa;
+    --text-muted:     #5c5c7d; /* 4.6:1 on #f0f0f5 - metadata is content, must pass AA */
 
     --border-glass:       rgba(0, 0, 0, 0.08);
     --border-glass-hover: rgba(0, 0, 0, 0.18);
@@ -138,12 +138,15 @@
     transform: translateY(-2px);
   }
 
-  /* Stronger lift + glow on pointer devices (desktop) */
-  @media (hover: hover) and (min-width: 1024px) {
-    .glass-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 16px 48px 0 rgba(0,0,0,0.55), var(--shadow-gold-lg);
-    }
+  /* Keyboard focus: gold ring on every interactive element. UA defaults get
+     clipped by rounded shapes; this is the one visible focus system. */
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 
   /* Stronger glass — used for modals, knockout bracket */
@@ -164,7 +167,9 @@
     .glass-panel { background: var(--bg-elevated); }
   }
 
-  /* Glass input */
+  /* Input surface - solid token fill, no blur. Glass is reserved for the
+     signature surfaces (cards, panels, nav); inputs sitting on them don't
+     need their own backdrop pass. */
   .glass-input {
     background: var(--bg-glass-strong);
     border: 1px solid var(--border-glass);
@@ -177,10 +182,6 @@
   [data-theme="light"] .glass-input {
     color-scheme: light;
     background: rgba(255, 255, 255, 0.9);
-  }
-
-  @supports (backdrop-filter: blur(1px)) {
-    .glass-input { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   }
 
   .glass-input:focus {
@@ -326,55 +327,11 @@
     filter: blur(40px) saturate(80%);
   }
 
-  /* Gold gradient text */
-  .text-gradient-gold {
-    background: linear-gradient(135deg, var(--accent-gold), #f0e68c 50%, var(--accent-gold));
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* Animated gold shimmer */
-  .text-gradient-gold-animated {
-    background: linear-gradient(90deg, var(--accent-gold), #f0e68c, var(--accent-gold));
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: goldShimmer 2.5s linear infinite;
-  }
-
-  /* Cyan gradient text */
-  .text-gradient-cyan {
-    background: linear-gradient(135deg, var(--accent-cyan), #80faff);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* Flag blurred background — home team (fades left-to-right) */
-  .flag-bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    opacity: 0.10;
-    pointer-events: none;
-    overflow: hidden;
-  }
-  .flag-bg img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(4px) saturate(140%);
-    mask-image: linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
-  }
-
-  /* Away team flag (fades right-to-left) */
-  .flag-bg-right img {
-    mask-image: linear-gradient(to left, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 55%, transparent 100%);
+  /* Solid gold text - emphasis comes from weight + the accent itself.
+     (Gradient text retired; the one shimmer exception is .winner-shimmer
+     on the champion slot - an earned celebration moment.) */
+  .text-gold {
+    color: var(--accent-gold);
   }
 
   /* Animated mesh gradient background */
@@ -387,7 +344,7 @@
       radial-gradient(ellipse at 0% 0%, rgba(212,175,55,0.12) 0, transparent 50%),
       radial-gradient(ellipse at 100% 0%, rgba(0,240,255,0.08) 0, transparent 50%),
       radial-gradient(ellipse at 100% 100%, rgba(255,46,99,0.08) 0, transparent 50%),
-      radial-gradient(ellipse at 0% 100%, rgba(138,43,226,0.08) 0, transparent 50%),
+      radial-gradient(ellipse at 0% 100%, rgba(212,175,55,0.07) 0, transparent 50%),
       var(--bg-primary);
     background-size: 200% 200%;
     animation: meshMove 20s ease infinite;
@@ -399,7 +356,7 @@
       radial-gradient(ellipse at 0% 0%, rgba(184,148,31,0.08) 0, transparent 50%),
       radial-gradient(ellipse at 100% 0%, rgba(0,148,168,0.06) 0, transparent 50%),
       radial-gradient(ellipse at 100% 100%, rgba(196,0,58,0.05) 0, transparent 50%),
-      radial-gradient(ellipse at 0% 100%, rgba(100,43,200,0.05) 0, transparent 50%),
+      radial-gradient(ellipse at 0% 100%, rgba(184,148,31,0.05) 0, transparent 50%),
       var(--bg-primary);
     background-size: 200% 200%;
   }

@@ -131,14 +131,14 @@ export default function FixturesPage() {
       >
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl lg:text-5xl min-[1440px]:text-6xl font-black tracking-tight"
+          <h1 className="font-display text-4xl lg:text-5xl min-[1440px]:text-6xl tracking-[0.01em] uppercase"
             style={{ color: 'var(--text-primary)' }}>
             Fixtures
           </h1>
           <p className="text-sm mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>
             {hasFilters
               ? `${fixtures.length} of ${totalFixtures} matches`
-              : `${fixtures.length} matches · June 11 — July 19, 2026`}
+              : `${fixtures.length} matches · June 11 to July 19, 2026`}
             {selectedTeamName ? ` · ${selectedTeamName}` : ''}
             {selectedGroup ? ` · Group ${selectedGroup}` : ''}
             {search ? ` · "${search}"` : ''}

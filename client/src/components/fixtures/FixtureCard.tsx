@@ -61,8 +61,6 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 10) * 0.04, duration: 0.3, ease: 'easeOut' }}
-      whileHover={{ y: -3, transition: { type: 'spring', stiffness: 320, damping: 22 } }}
-      whileTap={{ scale: 0.985 }}
     >
       <div
         className="glass-card relative overflow-hidden group min-h-[160px] sm:min-h-[180px]"
@@ -136,7 +134,7 @@ export default function FixtureCard({ fixture, offsetMin, index = 0 }: Props) {
             <div className="flex flex-col items-center gap-1 px-2 shrink-0 min-w-[88px]">
               {isFinished ? (
                 <>
-                  <div className="font-black text-4xl tabular tracking-tight text-gradient-gold">
+                  <div className="font-black text-4xl tabular tracking-tight text-gold">
                     {fixture.home_score ?? 0}
                     <span className="mx-2 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
                     {fixture.away_score ?? 0}

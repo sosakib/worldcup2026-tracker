@@ -50,8 +50,9 @@ const StoryDownload = forwardRef<HTMLDivElement, Props>(
               boxShadow: '0 16px 48px rgba(0,0,0,0.6)', marginBottom: 28,
               border: '1px solid rgba(255,255,255,0.15)' }}
           />
-          <h1 style={{ fontSize: 60, fontWeight: 900, color: '#ffffff', margin: 0,
-            letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 64, fontWeight: 400, color: '#ffffff', margin: 0,
+            letterSpacing: '0.01em', fontFamily: "'Anton', 'Urbanist', sans-serif",
+            textTransform: 'uppercase' }}>
             {teamName}
           </h1>
           <p style={{ fontSize: 20, color: '#d4af37', marginTop: 10, letterSpacing: '0.25em',
