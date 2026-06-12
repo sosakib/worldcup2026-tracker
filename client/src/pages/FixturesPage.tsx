@@ -52,8 +52,8 @@ export default function FixturesPage() {
       )
     : allFixtures;
 
-  // Live state (simulated until a real feed exists); in-play matches are
-  // lifted into the Live Now rail and excluded from the date-grouped list.
+  // Live status (time-based, no score); in-play matches are lifted into
+  // the Live Now rail and excluded from the date-grouped list.
   const liveMap = useLiveMatches(fixtures);
   const liveNow = fixtures.filter(f => isInPlay(liveMap.get(f.id)));
   const scheduled = liveNow.length
@@ -316,9 +316,6 @@ export default function FixturesPage() {
                 Live Now
               </h2>
               <div className="flex-1 h-px" style={{ background: 'var(--live-red-glow)' }} />
-              <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                simulated demo data
-              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
               {liveNow.map((f, i) => (

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Fixture } from '@shared/types';
-import { LiveMatchData, getLiveMap, getLiveState, nowMs, LIVE_WINDOW_MS } from '../lib/liveMatch';
+import { LiveMatchData, getLiveMap, getLiveState, nowMs } from '../lib/liveMatch';
+
+const SECOND_HALF_END_MS = 111 * 60_000;
 
 /**
  * Live state for a fixture list. Recomputes every 30s, but only while at
@@ -13,7 +15,7 @@ export function useLiveMatches(fixtures: Fixture[]): Map<number, LiveMatchData> 
   const anyCandidate = fixtures.some(f => {
     if (!f.match_date || !f.home_team_id) return false;
     const delta = nowMs() - Date.parse(f.match_date);
-    return delta >= -60_000 && delta <= LIVE_WINDOW_MS;
+    return delta >= -60_000 && delta <= SECOND_HALF_END_MS;
   });
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function useLiveMatches(fixtures: Fixture[]): Map<number, LiveMatchData> 
 export function useLiveMatch(fixture: Fixture | undefined): LiveMatchData | null {
   const [tick, setTick] = useState(0);
   const live = fixture ? getLiveState(fixture) : null;
-  const inWindow = !!live && live.phase !== 'finished';
+  const inWindow = !!live;
 
   useEffect(() => {
     if (!inWindow) return;

@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -12,12 +11,6 @@ import { fetchMatch } from '../lib/staticApi';
 import { useLiveMatch } from '../hooks/useLiveMatches';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
 import LiveScoreCenter from '../components/live/LiveScoreCenter';
-
-// Timeline + stats are a lazy chunk: loaded only inside a live window
-const LiveTimeline = lazy(() =>
-  import('../components/live/LivePanels').then(m => ({ default: m.LiveTimeline })));
-const LiveStats = lazy(() =>
-  import('../components/live/LivePanels').then(m => ({ default: m.LiveStats })));
 
 function useMatch(id: string | undefined) {
   return useQuery({
@@ -258,17 +251,6 @@ export default function MatchDetailPage() {
           </div>
         </div>
       </div>
-
-      {/* Live timeline + stats while inside the live window */}
-      {live && (
-        <Suspense fallback={
-          <div className="glass-card h-40 animate-pulse mb-6"
-            style={{ background: 'var(--bg-glass-strong)' }} />
-        }>
-          <LiveTimeline fixture={fixture} live={live} />
-          <LiveStats fixture={fixture} live={live} />
-        </Suspense>
-      )}
 
       {/* Stats panels — visible when there's data */}
       {data.events && data.events.length > 0 && (

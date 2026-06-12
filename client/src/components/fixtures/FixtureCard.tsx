@@ -14,7 +14,7 @@ interface Props {
   fixture: Fixture;
   offsetMin: number;
   index?: number;
-  /** Live/simulated state for this fixture, when inside its live window */
+  /** Live status for this fixture, when inside its live window */
   live?: LiveMatchData | null;
 }
 
@@ -43,15 +43,15 @@ function TeamFlag({ name }: { name: string }) {
 
 export default function FixtureCard({ fixture, offsetMin, index = 0, live }: Props) {
   const inPlay      = isInPlay(live);
-  const simFinished = !!live && live.phase === 'finished';
-  const isFinished  = fixture.status === 'finished' || simFinished;
+  const hasResult   = fixture.home_score != null && fixture.away_score != null;
+  const isFinished  = fixture.status === 'finished' && hasResult;
   const isPostponed = fixture.status === 'postponed';
   const isUpcoming  = !isFinished && !isPostponed && !inPlay;
   const isFinal     = fixture.stage === 'final';
   const stageLabel  = fixture.stage ? STAGE_LABELS[fixture.stage] : undefined;
 
-  const homeScore = live ? live.homeScore : fixture.home_score ?? 0;
-  const awayScore = live ? live.awayScore : fixture.away_score ?? 0;
+  const homeScore = fixture.home_score;
+  const awayScore = fixture.away_score;
 
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
@@ -150,21 +150,11 @@ export default function FixtureCard({ fixture, offsetMin, index = 0, live }: Pro
             <div className="flex flex-col items-center gap-1 px-1 sm:px-2 shrink-0 sm:min-w-[88px]">
               {inPlay ? (
                 <>
-                  {/* key on the score so a goal re-mounts the node with a pop */}
-                  <motion.div
-                    key={`${homeScore}-${awayScore}`}
-                    initial={{ scale: 1.25 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 22 }}
-                    className="font-black text-4xl tabular tracking-tight"
-                    style={{ color: 'var(--text-primary)' }}
-                    aria-live="polite"
-                    aria-label={`${fixture.home_team_name} ${homeScore}, ${fixture.away_team_name} ${awayScore}, ${live!.clock}`}
-                  >
-                    {homeScore}
-                    <span className="mx-2 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
-                    {awayScore}
-                  </motion.div>
+                  <div className="font-black text-4xl tabular tracking-tight"
+                    style={{ color: 'var(--text-muted)' }}
+                    aria-label={`${fixture.home_team_name} vs ${fixture.away_team_name}, ${live!.clock}`}>
+                    &ndash;:&ndash;
+                  </div>
                   <span className="text-[10px] font-bold tracking-widest uppercase tabular"
                     style={{ color: 'var(--live-red)' }}>
                     {live!.phase === 'halftime' ? 'Half-time' : live!.clock}
