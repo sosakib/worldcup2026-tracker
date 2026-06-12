@@ -5,6 +5,8 @@ import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 export default function ResultRow({ fixture }: { fixture: Fixture }) {
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
+  // No fabricated results: until a data sync writes real scores, show a gap
+  const hasResult = fixture.home_score != null && fixture.away_score != null;
 
   return (
     <Link
@@ -25,13 +27,22 @@ export default function ResultRow({ fixture }: { fixture: Fixture }) {
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0 px-2">
-        <span className="font-black text-base tabular tracking-tight text-gold">
-          {fixture.home_score}
-        </span>
-        <span className="text-xs font-light" style={{ color: 'var(--text-muted)' }}>:</span>
-        <span className="font-black text-base tabular tracking-tight text-gold">
-          {fixture.away_score}
-        </span>
+        {hasResult ? (
+          <>
+            <span className="font-black text-base tabular tracking-tight text-gold">
+              {fixture.home_score}
+            </span>
+            <span className="text-xs font-light" style={{ color: 'var(--text-muted)' }}>:</span>
+            <span className="font-black text-base tabular tracking-tight text-gold">
+              {fixture.away_score}
+            </span>
+          </>
+        ) : (
+          <span className="font-black text-base tabular tracking-tight"
+            style={{ color: 'var(--text-muted)' }}>
+            &ndash;:&ndash;
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-2 flex-1 min-w-0">

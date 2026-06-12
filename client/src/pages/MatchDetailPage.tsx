@@ -9,6 +9,7 @@ import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../lib/tim
 import { STAGE_LABELS } from '../utils/constants';
 import { fetchMatch } from '../lib/staticApi';
 import { useLiveMatch } from '../hooks/useLiveMatches';
+import { hasMatchEnded } from '../lib/liveMatch';
 import CountdownTimer from '../components/fixtures/CountdownTimer';
 import LiveScoreCenter from '../components/live/LiveScoreCenter';
 
@@ -52,7 +53,8 @@ export default function MatchDetailPage() {
   }
 
   const { fixture } = data;
-  const isFinished  = fixture.status === 'finished';
+  const isFinished  = hasMatchEnded(fixture);
+  const hasResult   = fixture.home_score != null && fixture.away_score != null;
   const isPostponed = fixture.status === 'postponed';
   const isUpcoming  = !isFinished && !isPostponed;
   const isFinal     = fixture.stage === 'final';
@@ -163,11 +165,18 @@ export default function MatchDetailPage() {
                 <LiveScoreCenter fixture={fixture} live={live} />
               ) : isFinished ? (
                 <>
-                  <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
-                    {fixture.home_score ?? 0}
-                    <span className="mx-3 font-light text-5xl" style={{ color: 'var(--text-muted)' }}>:</span>
-                    {fixture.away_score ?? 0}
-                  </div>
+                  {hasResult ? (
+                    <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
+                      {fixture.home_score}
+                      <span className="mx-3 font-light text-5xl" style={{ color: 'var(--text-muted)' }}>:</span>
+                      {fixture.away_score}
+                    </div>
+                  ) : (
+                    <div className="font-black text-6xl sm:text-7xl tabular tracking-tight"
+                      style={{ color: 'var(--text-muted)' }}>
+                      &ndash;:&ndash;
+                    </div>
+                  )}
                   <span className="text-xs font-bold tracking-[0.2em] uppercase"
                     style={{ color: 'var(--text-muted)' }}>
                     Full Time

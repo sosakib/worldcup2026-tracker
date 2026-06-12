@@ -5,7 +5,7 @@ import { toPng } from 'html-to-image';
 import { useFixtures, useTeams } from '../hooks/useFixtures';
 import { useTimezone } from '../hooks/useTimezone';
 import { useLiveMatches } from '../hooks/useLiveMatches';
-import { isInPlay } from '../lib/liveMatch';
+import { isInPlay, hasMatchEnded } from '../lib/liveMatch';
 import FixtureCard from '../components/fixtures/FixtureCard';
 import LiveBadge from '../components/fixtures/LiveBadge';
 import FixtureList from '../components/fixtures/FixtureList';
@@ -58,13 +58,12 @@ export default function FixturesPage() {
   const liveMap = useLiveMatches(fixtures);
   const liveNow = fixtures.filter(f => isInPlay(liveMap.get(f.id)));
 
-  // Finished matches with a real result move to the Match History archive.
-  const finished = fixtures.filter(f =>
-    f.status === 'finished' && f.home_score != null && f.away_score != null
-  );
+  // Concluded matches (data-flagged finished, or playing time elapsed)
+  // move to the Match History archive; scores show once data has them.
+  const finished = fixtures.filter(f => hasMatchEnded(f));
 
   const scheduled = fixtures.filter(f =>
-    !isInPlay(liveMap.get(f.id)) && !(f.status === 'finished' && f.home_score != null && f.away_score != null)
+    !isInPlay(liveMap.get(f.id)) && !hasMatchEnded(f)
   );
 
   // Chunked rendering keeps initial paint fast with 104 cards

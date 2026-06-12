@@ -90,3 +90,17 @@ export function getLiveMap(fixtures: Fixture[], now = nowMs()): Map<number, Live
 export function isInPlay(live: LiveMatchData | null | undefined): boolean {
   return !!live;
 }
+
+/**
+ * True once a fixture has concluded: either the data marks it finished, or
+ * its scheduled playing time has fully elapsed (time-based full time). The
+ * score may still be unknown until a data sync writes home_score/away_score.
+ */
+export function hasMatchEnded(fixture: Fixture, now = nowMs()): boolean {
+  if (fixture.status === 'finished') return true;
+  if (fixture.status === 'postponed') return false;
+  if (!fixture.match_date) return false;
+  // Knockout placeholders (TBD vs TBD) can't have been played
+  if (!fixture.home_team_id || !fixture.away_team_id) return false;
+  return (now - Date.parse(fixture.match_date)) / 60_000 >= SECOND_HALF_END;
+}
