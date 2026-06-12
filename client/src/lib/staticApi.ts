@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { Fixture, Team, Standing } from '@shared/types';
 import { fetchFinalScores, applyFinalScores } from './scoreSync';
+import { recomputeStandings } from './standings';
 
 /**
  * Static data layer. The app is deployed as a static SPA (Vercel), so instead
@@ -54,13 +55,42 @@ export async function fetchTeams(): Promise<{ data: Team[] }> {
 }
 
 export async function fetchStandings(): Promise<{ data: Record<string, Standing[]> }> {
-  const { data } = await axios.get('/data/standings.json');
-  return data;
+  // Static counters are pre-tournament zeros; rebuild from played fixtures.
+  const [{ data }, fixtures] = await Promise.all([
+    axios.get('/data/standings.json'),
+    fetchAllFixtures(),
+  ]);
+  return { ...data, data: recomputeStandings(data.data, fixtures.data) };
 }
 
 export async function fetchWallChart(): Promise<any> {
-  const { data } = await axios.get('/data/wallchart.json');
-  return data;
+  const [{ data }, fixtures, scores] = await Promise.all([
+    axios.get('/data/wallchart.json'),
+    fetchAllFixtures(),
+    fetchFinalScores(),
+  ]);
+  const wc = data.data;
+
+  // Group tables: recompute from played fixtures (static counters are zeros)
+  const byGroup: Record<string, Standing[]> = {};
+  for (const g of wc.groups ?? []) byGroup[g.group_name] = g.standings;
+  const recomputed = recomputeStandings(byGroup, fixtures.data);
+  const groups = (wc.groups ?? []).map((g: any) => ({
+    ...g,
+    standings: recomputed[g.group_name] ?? g.standings,
+  }));
+
+  // Knockout slots are fixtures too; overlay results once pairings are real
+  const knockout = wc.knockout
+    ? Object.fromEntries(
+        Object.entries(wc.knockout).map(([round, matches]) => [
+          round,
+          Array.isArray(matches) ? applyFinalScores(matches as Fixture[], scores) : matches,
+        ])
+      )
+    : wc.knockout;
+
+  return { ...data, data: { ...wc, groups, knockout } };
 }
 
 /** Match detail derived from the fixtures list (no events/live in static mode) */

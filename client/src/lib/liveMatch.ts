@@ -58,6 +58,10 @@ function matchClock(wallMin: number): { phase: LivePhase; minute: number; clock:
  * (upcoming, or the match's normal playing time has elapsed).
  */
 export function getLiveState(fixture: Fixture, now = nowMs()): LiveMatchData | null {
+  // Data-flagged terminal states win over the wall clock; without this a
+  // match the score API already marked finished would render in the Live
+  // rail AND the archive while inside its scheduled window.
+  if (fixture.status === 'finished' || fixture.status === 'postponed') return null;
   if (!fixture.match_date) return null;
   // Knockout placeholders (TBD vs TBD) never go live
   if (!fixture.home_team_id || !fixture.away_team_id) return null;

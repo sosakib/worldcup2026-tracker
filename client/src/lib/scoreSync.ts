@@ -67,11 +67,27 @@ function parseApiDay(localDate: string): number {
   return Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
 }
 
+let scoresPromise: Promise<Map<string, FinalScore>> | null = null;
+
 /**
  * Fetch finished games and key them by team pair. Resolves to an empty map
- * on any failure so callers can merge unconditionally.
+ * on any failure so callers can merge unconditionally. The request is made
+ * once per page load and shared - fixtures, standings, and wall chart all
+ * read the same result.
  */
-export async function fetchFinalScores(): Promise<Map<string, FinalScore>> {
+export function fetchFinalScores(): Promise<Map<string, FinalScore>> {
+  if (!scoresPromise) {
+    scoresPromise = requestFinalScores().then(scores => {
+      // Don't pin a failed (empty) result for the whole session; the next
+      // caller retries.
+      if (scores.size === 0) scoresPromise = null;
+      return scores;
+    });
+  }
+  return scoresPromise;
+}
+
+async function requestFinalScores(): Promise<Map<string, FinalScore>> {
   const scores = new Map<string, FinalScore>();
   try {
     const { data } = await axios.get<{ games: ApiGame[] }>(SCORE_API_URL, {
