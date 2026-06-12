@@ -1,0 +1,129 @@
+import axios from 'axios';
+import { Fixture } from '@shared/types';
+
+/**
+ * Final-score overlay from the community worldcup26.ir API.
+ *
+ * The static fixtures.json never gets scores written into it, so once a
+ * match has been played its result is fetched from this free, CORS-open,
+ * read-only endpoint and merged onto our fixtures at load time. Only games
+ * the API marks finished are applied - this is a results backfill, not a
+ * live feed. If the API is down or its shape changes, the catch in
+ * fetchFinalScores leaves the app exactly as it was (–:– placeholders).
+ *
+ * The API's match numbering does NOT line up with ours (their schedule
+ * orders group games differently), so games are matched by normalized
+ * home/away team-name pair plus a same-day kickoff check.
+ */
+
+const SCORE_API_URL = 'https://worldcup26.ir/get/games';
+const FETCH_TIMEOUT_MS = 7_000;
+
+interface ApiGame {
+  id: string;
+  home_score: string;
+  away_score: string;
+  finished: string; // "TRUE" | "FALSE"
+  local_date: string; // "06/11/2026 13:00" (stadium-local)
+  home_team_name_en?: string;
+  away_team_name_en?: string;
+}
+
+export interface FinalScore {
+  home: number;
+  away: number;
+  /** ms timestamp of the API game's calendar day, for kickoff sanity check */
+  dayMs: number;
+}
+
+/** Both sources use English names but disagree on a few spellings */
+const NAME_ALIASES: Record<string, string> = {
+  'united states': 'usa',
+  'democratic republic of the congo': 'dr congo',
+  'congo dr': 'dr congo',
+  'turkiye': 'turkey',
+  'türkiye': 'turkey',
+  'south korea': 'korea republic',
+  'korea republic': 'korea republic',
+};
+
+function normTeam(name: string): string {
+  const base = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '') // strip diacritics: Curacao etc.
+    .trim()
+    .toLowerCase();
+  return NAME_ALIASES[base] ?? base;
+}
+
+function pairKey(home: string, away: string): string {
+  return `${normTeam(home)}|${normTeam(away)}`;
+}
+
+/** Parse the API's "MM/DD/YYYY HH:mm" into a UTC day timestamp */
+function parseApiDay(localDate: string): number {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(localDate ?? '');
+  if (!m) return NaN;
+  return Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
+}
+
+/**
+ * Fetch finished games and key them by team pair. Resolves to an empty map
+ * on any failure so callers can merge unconditionally.
+ */
+export async function fetchFinalScores(): Promise<Map<string, FinalScore>> {
+  const scores = new Map<string, FinalScore>();
+  try {
+    const { data } = await axios.get<{ games: ApiGame[] }>(SCORE_API_URL, {
+      timeout: FETCH_TIMEOUT_MS,
+    });
+    const games = Array.isArray(data?.games) ? data.games : [];
+    for (const g of games) {
+      if (g.finished !== 'TRUE') continue;
+      if (!g.home_team_name_en || !g.away_team_name_en) continue;
+      const home = Number.parseInt(g.home_score, 10);
+      const away = Number.parseInt(g.away_score, 10);
+      if (!Number.isFinite(home) || !Number.isFinite(away)) continue;
+      scores.set(pairKey(g.home_team_name_en, g.away_team_name_en), {
+        home,
+        away,
+        dayMs: parseApiDay(g.local_date),
+      });
+    }
+  } catch {
+    // Best-effort enrichment only - static data remains the source of truth
+  }
+  return scores;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Overlay final scores onto fixtures. Returns new fixture objects where a
+ * result applied; untouched fixtures are passed through by reference.
+ */
+export function applyFinalScores(
+  fixtures: Fixture[],
+  scores: Map<string, FinalScore>
+): Fixture[] {
+  if (scores.size === 0) return fixtures;
+  return fixtures.map(f => {
+    if (!f.home_team_name || !f.away_team_name || !f.match_date) return f;
+    const result = scores.get(pairKey(f.home_team_name, f.away_team_name));
+    if (!result) return f;
+    // Same-pair collisions across stages are guarded by the kickoff day:
+    // accept only when the API day is within a day of our scheduled date.
+    if (Number.isFinite(result.dayMs)) {
+      const ourDay = Date.parse(f.match_date);
+      if (!Number.isFinite(ourDay) || Math.abs(ourDay - result.dayMs) > 1.5 * DAY_MS) {
+        return f;
+      }
+    }
+    return {
+      ...f,
+      home_score: result.home,
+      away_score: result.away,
+      status: 'finished' as const,
+    };
+  });
+}
