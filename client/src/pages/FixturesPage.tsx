@@ -9,6 +9,7 @@ import { isInPlay } from '../lib/liveMatch';
 import FixtureCard from '../components/fixtures/FixtureCard';
 import LiveBadge from '../components/fixtures/LiveBadge';
 import FixtureList from '../components/fixtures/FixtureList';
+import MatchHistory from '../components/fixtures/MatchHistory';
 import StoryDownload from '../components/fixtures/StoryDownload';
 import { GROUPS, STAGES } from '../utils/constants';
 import { getIsoCode, getFlagUrl } from '../utils/flagUtils';
@@ -56,9 +57,15 @@ export default function FixturesPage() {
   // the Live Now rail and excluded from the date-grouped list.
   const liveMap = useLiveMatches(fixtures);
   const liveNow = fixtures.filter(f => isInPlay(liveMap.get(f.id)));
-  const scheduled = liveNow.length
-    ? fixtures.filter(f => !isInPlay(liveMap.get(f.id)))
-    : fixtures;
+
+  // Finished matches with a real result move to the Match History archive.
+  const finished = fixtures.filter(f =>
+    f.status === 'finished' && f.home_score != null && f.away_score != null
+  );
+
+  const scheduled = fixtures.filter(f =>
+    !isInPlay(liveMap.get(f.id)) && !(f.status === 'finished' && f.home_score != null && f.away_score != null)
+  );
 
   // Chunked rendering keeps initial paint fast with 104 cards
   const visibleFixtures = scheduled.slice(0, visibleCount);
@@ -352,6 +359,9 @@ export default function FixturesPage() {
             </motion.button>
           </div>
         )}
+
+        {/* Match History — collapsed archive of finished fixtures */}
+        <MatchHistory fixtures={finished} offsetMin={offsetMin} />
       </motion.div>
 
       {/* Off-screen 1080x1920 story canvas, mounted only while capturing */}
