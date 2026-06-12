@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Fixture } from '@shared/types';
+import { Fixture, GoalScorer } from '@shared/types';
 
 /**
  * Final-score overlay from the community worldcup26.ir API.
@@ -27,6 +27,9 @@ interface ApiGame {
   local_date: string; // "06/11/2026 13:00" (stadium-local)
   home_team_name_en?: string;
   away_team_name_en?: string;
+  /** Quasi-array string: {"I.B. Hwang 67'","H.G. Oh 80'"} — quote style varies */
+  home_scorers?: string;
+  away_scorers?: string;
 }
 
 export interface FinalScore {
@@ -34,6 +37,8 @@ export interface FinalScore {
   away: number;
   /** ms timestamp of the API game's calendar day, for kickoff sanity check */
   dayMs: number;
+  homeScorers: GoalScorer[];
+  awayScorers: GoalScorer[];
 }
 
 /** Both sources use English names but disagree on a few spellings */
@@ -67,18 +72,48 @@ function parseApiDay(localDate: string): number {
   return Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
 }
 
+/**
+ * Parse the API's scorer pseudo-array. Observed shapes:
+ *   {"I.B. Hwang 67'","H.G. Oh 80'"}   (straight quotes)
+ *   {“J. Quiñones 9'”,...}    (curly quotes, same payload)
+ *   "null" / "" when no goals.
+ * Entries the minute-regex can't split are kept whole as the name, so a
+ * future format change degrades to "name only" instead of dropping goals.
+ */
+function parseScorers(raw: string | undefined | null): GoalScorer[] {
+  if (!raw || raw === 'null' || raw === '{}') return [];
+  const out: GoalScorer[] = [];
+  const entryRe = /["“”]([^"“”]+)["“”]/g;
+  let m: RegExpExecArray | null;
+  while ((m = entryRe.exec(raw))) {
+    const entry = m[1].trim();
+    if (!entry) continue;
+    const split = /^(.*?)\s+(\d+(?:\+\d+)?)'?\s*$/.exec(entry);
+    if (split) out.push({ name: split[1].trim(), minute: split[2] });
+    else out.push({ name: entry, minute: null });
+  }
+  return out;
+}
+
 let scoresPromise: Promise<Map<string, FinalScore>> | null = null;
+let scoresFetchedAt = 0;
+
+/** Results refresh cadence: just under the Results page's 5-min poll, so
+ *  every poll actually hits the network instead of the session-pinned map. */
+const SCORES_TTL_MS = 4 * 60_000;
 
 /**
  * Fetch finished games and key them by team pair. Resolves to an empty map
- * on any failure so callers can merge unconditionally. The request is made
- * once per page load and shared - fixtures, standings, and wall chart all
- * read the same result.
+ * on any failure so callers can merge unconditionally. The request is shared
+ * across fixtures, standings, and wall chart, and re-fetched once the TTL
+ * lapses so newly finished matches appear without a full page reload.
  */
 export function fetchFinalScores(): Promise<Map<string, FinalScore>> {
-  if (!scoresPromise) {
+  const now = Date.now();
+  if (!scoresPromise || now - scoresFetchedAt > SCORES_TTL_MS) {
+    scoresFetchedAt = now;
     scoresPromise = requestFinalScores().then(scores => {
-      // Don't pin a failed (empty) result for the whole session; the next
+      // Don't pin a failed (empty) result for the whole TTL; the next
       // caller retries.
       if (scores.size === 0) scoresPromise = null;
       return scores;
@@ -104,6 +139,8 @@ async function requestFinalScores(): Promise<Map<string, FinalScore>> {
         home,
         away,
         dayMs: parseApiDay(g.local_date),
+        homeScorers: parseScorers(g.home_scorers),
+        awayScorers: parseScorers(g.away_scorers),
       });
     }
   } catch {
@@ -140,6 +177,8 @@ export function applyFinalScores(
       home_score: result.home,
       away_score: result.away,
       status: 'finished' as const,
+      ...(result.homeScorers.length ? { home_scorers: result.homeScorers } : {}),
+      ...(result.awayScorers.length ? { away_scorers: result.awayScorers } : {}),
     };
   });
 }

@@ -8,6 +8,12 @@ export interface Team {
   created_at?: string;
 }
 
+export interface GoalScorer {
+  name: string;
+  /** Display minute, e.g. "9" or "45+2"; null when the source string had no minute */
+  minute: string | null;
+}
+
 export interface Fixture {
   id: number;
   home_team_id?: number;
@@ -26,6 +32,9 @@ export interface Fixture {
   last_synced?: string;
   /** Global chronological match number (1..104), computed by the API */
   match_number?: number;
+  /** Goal scorers, overlaid client-side from the score API for finished matches */
+  home_scorers?: GoalScorer[];
+  away_scorers?: GoalScorer[];
 }
 
 export interface LiveScore {

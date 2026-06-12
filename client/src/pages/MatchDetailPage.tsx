@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
 import { getFlagUrl, getIsoCode } from '../utils/flagUtils';
 import { useTimezone } from '../hooks/useTimezone';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatMatchDateTime, format24h, dayjs } from '../utils/timeUtils';
 import { getStadiumOffset, formatOffsetLabel, cityWithCountry } from '../lib/timezone';
 import { STAGE_LABELS } from '../utils/constants';
@@ -30,6 +31,9 @@ export default function MatchDetailPage() {
   const { data, isLoading, isError } = useMatch(id);
   const { offsetMin } = useTimezone();
   const live = useLiveMatch(data?.fixture);
+  useDocumentTitle(data?.fixture
+    ? `${data.fixture.home_team_name} vs ${data.fixture.away_team_name}`
+    : undefined);
 
   if (isLoading) {
     return (
@@ -157,6 +161,20 @@ export default function MatchDetailPage() {
                 style={{ color: 'var(--text-primary)' }}>
                 {fixture.home_team_name}
               </p>
+              {isFinished && fixture.home_scorers && fixture.home_scorers.length > 0 && (
+                <ul className="space-y-0.5 -mt-1">
+                  {fixture.home_scorers.map((s, i) => (
+                    <li key={i} className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
+                      {s.minute && (
+                        <span className="font-bold tabular" style={{ color: 'var(--accent-gold)' }}>
+                          {s.minute}&#8217;{' '}
+                        </span>
+                      )}
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Score / Time */}
@@ -225,6 +243,20 @@ export default function MatchDetailPage() {
                 style={{ color: 'var(--text-primary)' }}>
                 {fixture.away_team_name}
               </p>
+              {isFinished && fixture.away_scorers && fixture.away_scorers.length > 0 && (
+                <ul className="space-y-0.5 -mt-1">
+                  {fixture.away_scorers.map((s, i) => (
+                    <li key={i} className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>
+                      {s.minute && (
+                        <span className="font-bold tabular" style={{ color: 'var(--accent-gold)' }}>
+                          {s.minute}&#8217;{' '}
+                        </span>
+                      )}
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 

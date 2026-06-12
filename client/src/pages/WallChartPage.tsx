@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
 import { Trophy, Award } from 'lucide-react';
 import { useWallChart } from '../hooks/useStandings';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import GroupCard from '../components/wallchart/GroupCard';
 import KnockoutBracket from '../components/wallchart/KnockoutBracket';
 
 export default function WallChartPage() {
+  useDocumentTitle('Wall Chart');
   const { data, isLoading } = useWallChart();
   const wallchart = data?.data;
 

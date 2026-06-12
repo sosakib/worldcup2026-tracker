@@ -64,6 +64,7 @@ export default function Navbar() {
           {/* Desktop nav links — text only, gold underline */}
           <div className="hidden sm:flex items-center gap-8">
             <NavLink to="/fixtures" className={navLinkClass}>Fixtures</NavLink>
+            <NavLink to="/results" className={navLinkClass}>Results</NavLink>
             <NavLink to="/wallchart" className={navLinkClass}>Wall Chart</NavLink>
           </div>
 
@@ -143,6 +144,19 @@ export default function Navbar() {
                 }
               >
                 Fixtures
+              </NavLink>
+
+              <NavLink
+                to="/results"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-colors
+                   ${isActive
+                     ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'}`
+                }
+              >
+                Results
               </NavLink>
 
               <NavLink

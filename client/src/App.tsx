@@ -4,6 +4,7 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import ErrorBoundary from './components/layout/ErrorBoundary';
 import FixturesPage from './pages/FixturesPage';
+import ResultsPage from './pages/ResultsPage';
 import WallChartPage from './pages/WallChartPage';
 import MatchDetailPage from './pages/MatchDetailPage';
 
@@ -38,6 +39,7 @@ export default function App() {
                 <Routes location={location}>
                   <Route path="/" element={<Navigate to="/fixtures" replace />} />
                   <Route path="/fixtures" element={<FixturesPage />} />
+                  <Route path="/results" element={<ResultsPage />} />
                   <Route path="/wallchart" element={<WallChartPage />} />
                   <Route path="/match/:id" element={<MatchDetailPage />} />
                   {/* Catch /live in case of old bookmarks */}

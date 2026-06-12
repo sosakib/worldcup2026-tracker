@@ -4,6 +4,7 @@ import { Search, X, Globe, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { useFixtures, useTeams } from '../hooks/useFixtures';
 import { useTimezone } from '../hooks/useTimezone';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useLiveMatches } from '../hooks/useLiveMatches';
 import { isInPlay, hasMatchEnded } from '../lib/liveMatch';
 import FixtureCard from '../components/fixtures/FixtureCard';
@@ -18,6 +19,7 @@ import { buildTeamGradient } from '../lib/teamColors';
 const PAGE_SIZE = 24;
 
 export default function FixturesPage() {
+  useDocumentTitle('Fixtures');
   const { offsetMin } = useTimezone();
   const [selectedGroup, setSelectedGroup] = useState<string>();
   const [selectedTeamId, setSelectedTeamId] = useState<number>();
