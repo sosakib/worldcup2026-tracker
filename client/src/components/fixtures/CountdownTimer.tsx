@@ -18,7 +18,10 @@ export default function CountdownTimer({ targetDate, compact = false }: Props) {
 
   if (compact) {
     return (
-      <span className="font-mono text-[10px] tabular tracking-wide" style={{ color: 'var(--text-muted)' }}>
+      // Decorative: the absolute kickoff time is announced elsewhere, so the
+      // per-second tick is hidden from screen readers to avoid live-region spam.
+      <span className="font-mono text-[10px] tabular tracking-wide" style={{ color: 'var(--text-muted)' }}
+        aria-hidden="true">
         {String(countdown.days).padStart(2, '0')}d{' '}
         {String(countdown.hours).padStart(2, '0')}h{' '}
         {String(countdown.minutes).padStart(2, '0')}m{' '}
@@ -35,7 +38,7 @@ export default function CountdownTimer({ targetDate, compact = false }: Props) {
   ];
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1.5" aria-hidden="true">
       {units.map(({ label, value }) => (
         <div key={label} className="flex flex-col items-center gap-0.5">
           <span className="font-black text-sm tabular w-8 text-center rounded-lg px-1.5 py-1"

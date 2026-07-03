@@ -109,8 +109,14 @@
     padding: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
+
+  /* Typography polish (Jakub Krehel §10): balance short multi-line headings so
+     the last line never strands a lone word; pretty body text kills orphans. */
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li, figcaption { text-wrap: pretty; }
 
   /* Scrollbar */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -121,6 +127,61 @@
 
 /* ─── Glass Morphism Components ───────────────────────────────────────── */
 @layer components {
+
+  /* ── Detail primitives (Jakub Krehel) ──────────────────────────────────
+     Reusable building blocks for the small touches that compound. */
+
+  /* Image outline (§11): a 1px hairline so flags/photos read with a crisp
+     edge against any surface. Pure-channel alpha only — a tinted neutral
+     would pick up the surface beneath and look like dirt on the edge.
+     outline (not border) keeps box size identical; offset -1px tucks it
+     inside the rounded corner. */
+  .img-outline {
+    outline: 1px solid rgba(255, 255, 255, 0.10);
+    outline-offset: -1px;
+  }
+  [data-theme="light"] .img-outline {
+    outline-color: rgba(0, 0, 0, 0.10);
+  }
+
+  /* Scale on press (§12): tactile feedback at exactly 0.96 — anything below
+     0.95 feels exaggerated. Only the transform animates (§14, never `all`),
+     and travel is dropped under reduced motion. */
+  .press {
+    transition: scale 0.12s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .press:active {
+    scale: 0.96;
+  }
+
+  /* Minimum hit area (§16): extend a visually-small control to a 40×40 tap
+     target via a centered transparent pseudo, without changing its look.
+     The control itself must be `position: relative`. Keep neighbours ≥8px
+     apart so the extended areas never overlap. */
+  .tap-pad { position: relative; }
+  .tap-pad::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Skeleton placeholder (Getting Real "three-state"): the loading state
+     mirrors the real content's layout so nothing jumps when data lands.
+     Theme-aware fill; the pulse freezes under prefers-reduced-motion via the
+     global kill-switch. A Tailwind rounded-* utility (utilities layer) wins
+     over the default radius here, so corners can be tuned per block. */
+  .skeleton-block {
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    animation: skeletonPulse 1.6s ease-in-out infinite;
+  }
+  [data-theme="light"] .skeleton-block {
+    background: rgba(0, 0, 0, 0.07);
+  }
 
   /* Primary glass card — used for match cards, group cards */
   .glass-card {
@@ -145,6 +206,19 @@
     border-color: var(--border-glass-hover);
     box-shadow: 0 12px 40px 0 rgba(0,0,0,0.5), var(--shadow-gold);
     transform: translateY(-2px);
+  }
+
+  .result-card {
+    transition: transform 0.2s cubic-bezier(0.16,1,0.3,1),
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+  }
+  .result-card:active {
+    transform: translateY(0) scale(0.985);
+  }
+  .result-card:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
   }
 
   /* Keyboard focus: gold ring on every interactive element. UA defaults get
@@ -408,6 +482,19 @@
     color: rgba(0, 0, 0, 0.35);
   }
 
+  /* Footer links — quiet until hover, comfortable tap height */
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    width: fit-content;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: color 0.2s ease;
+  }
+  .footer-link:hover { color: var(--accent-gold); }
+
   /* Navbar links — animated gold underline, no icons */
   .nav-link {
     position: relative;
@@ -588,12 +675,19 @@
     animation: travelingDot 2.5s linear infinite;
   }
 
-  /* Champion slot */
+  /* Champion slot.
+     The bracket scrolls horizontally, so its `overflow-x: auto` container
+     CLIPS any wide outer halo (the old `0 0 40px` glow) at the scroll edge —
+     leaving a hard-cut glow boundary that leaks toward the panel edge. Keeping
+     the glow inside the element's own box (inner radiance + a tight downward
+     lift with negative spread, ~12px of side reach) avoids the clip entirely
+     while still reading as a celebratory gold glow. */
   .champion-slot {
     background: linear-gradient(135deg, rgba(212,175,55,0.2), rgba(212,175,55,0.05));
     border: 1px solid var(--border-gold);
     border-radius: 16px;
-    box-shadow: var(--shadow-gold-lg);
+    box-shadow: inset 0 0 20px rgba(212,175,55,0.30),
+                0 4px 16px -4px rgba(212,175,55,0.40);
   }
 }
 
@@ -627,6 +721,19 @@
 @keyframes fadeUp {
   0%   { opacity: 0; transform: translateY(16px); }
   100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+
+/* Champion node idle "breathing" — very low amplitude, reads as alive without
+   distracting. The blanket prefers-reduced-motion rule above already zeroes
+   animation-duration for every element, so this needs no separate gating. */
+@keyframes wcChampionFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
 }
 
 /* Digit flip for countdown */

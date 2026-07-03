@@ -22,7 +22,7 @@ export default function ResultRow({ fixture }: { fixture: Fixture }) {
         </span>
         {homeIso && (
           <img src={getFlagUrl(fixture.home_team_name, 'w40')} alt=""
-            className="w-6 h-4 rounded-sm object-cover shrink-0 border border-white/10" />
+            className="w-6 h-4 rounded-sm object-cover shrink-0 img-outline" />
         )}
       </div>
 
@@ -48,7 +48,7 @@ export default function ResultRow({ fixture }: { fixture: Fixture }) {
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {awayIso && (
           <img src={getFlagUrl(fixture.away_team_name, 'w40')} alt=""
-            className="w-6 h-4 rounded-sm object-cover shrink-0 border border-white/10" />
+            className="w-6 h-4 rounded-sm object-cover shrink-0 img-outline" />
         )}
         <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
           {fixture.away_team_name}

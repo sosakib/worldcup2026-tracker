@@ -1,21 +1,49 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, X, Trophy, CalendarRange } from 'lucide-react';
+import { Search, X, Trophy, CalendarRange, ArrowRight } from 'lucide-react';
 import { Fixture } from '@shared/types';
 import { useResults } from '../hooks/useResults';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import ResultCard from '../components/results/ResultCard';
-import { GROUPS, STAGES } from '../utils/constants';
+import KnockoutResultCard from '../components/results/KnockoutResultCard';
+import MatchCardSkeleton from '../components/fixtures/MatchCardSkeleton';
+import { GROUPS, STAGES, STAGE_LABELS } from '../utils/constants';
 import { localDateKey, localDateLabel } from '../utils/timeUtils';
+import { staggerHeader, riseItem } from '../utils/motion';
 
 const TOTAL_MATCHES = 104;
+
+/** Knockout rounds in tournament order, used to group knockout results. */
+const KNOCKOUT_ORDER = ['round_of_32', 'round_of_16', 'quarter', 'semi', 'third_place', 'final'] as const;
 
 interface DateGroup {
   dateKey: string;
   label: string;
   fixtures: Fixture[];
+}
+
+interface RoundGroup {
+  stage: string;
+  label: string;
+  fixtures: Fixture[];
+}
+
+/** Group knockout fixtures by round, ordered R32 → Final; latest match first within a round. */
+function groupByRound(fixtures: Fixture[]): RoundGroup[] {
+  const map = new Map<string, Fixture[]>();
+  for (const f of fixtures) {
+    if (!map.has(f.stage)) map.set(f.stage, []);
+    map.get(f.stage)!.push(f);
+  }
+  return KNOCKOUT_ORDER
+    .filter(stage => map.has(stage))
+    .map(stage => ({
+      stage,
+      label: STAGE_LABELS[stage] ?? stage,
+      fixtures: map.get(stage)!.sort((a, b) => (b.match_date ?? '').localeCompare(a.match_date ?? '')),
+    }));
 }
 
 /** Group by calendar date in the active offset, most recent day first;
@@ -40,7 +68,7 @@ function groupByDateDesc(fixtures: Fixture[], offsetMin: number): DateGroup[] {
 export default function ResultsPage() {
   useDocumentTitle('Results');
   const { offsetMin } = useTimezone();
-  const { finished, newIds, isLoading } = useResults();
+  const { finished, newIds, isLoading, syncStatus } = useResults();
 
   const [selectedGroup, setSelectedGroup] = useState<string>();
   const [selectedStage, setSelectedStage] = useState<string>();
@@ -66,7 +94,12 @@ export default function ResultsPage() {
     return out;
   }, [finished, selectedGroup, selectedStage, selectedDate, search, offsetMin]);
 
-  const groups = useMemo(() => groupByDateDesc(filtered, offsetMin), [filtered, offsetMin]);
+  // Knockout results group by round (R32 → Final); group-stage results by date.
+  const knockoutFiltered = useMemo(() => filtered.filter(f => f.stage !== 'group'), [filtered]);
+  const groupFiltered = useMemo(() => filtered.filter(f => f.stage === 'group'), [filtered]);
+
+  const rounds = useMemo(() => groupByRound(knockoutFiltered), [knockoutFiltered]);
+  const groups = useMemo(() => groupByDateDesc(groupFiltered, offsetMin), [groupFiltered, offsetMin]);
 
   const clearFilters = () => {
     setSelectedGroup(undefined);
@@ -86,18 +119,66 @@ export default function ResultsPage() {
     >
       {/* Header */}
       <div className="mb-8">
-        <h1 className="font-display text-4xl lg:text-5xl min-[1440px]:text-6xl tracking-[0.01em] uppercase"
-          style={{ color: 'var(--text-primary)' }}>
-          Results
-        </h1>
-        <p className="text-sm mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>
-          {hasFilters
-            ? `${filtered.length} of ${finished.length} results`
-            : `${finished.length} of ${TOTAL_MATCHES} matches played`}
-          {selectedGroup ? ` · Group ${selectedGroup}` : ''}
-          {search ? ` · "${search}"` : ''}
-          {!hasFilters && finished.length > 0 ? ' · updates automatically' : ''}
-        </p>
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <motion.div variants={staggerHeader} initial="initial" animate="animate">
+            <motion.h1 variants={riseItem}
+              className="font-display text-4xl lg:text-5xl min-[1440px]:text-6xl tracking-[0.01em] uppercase"
+              style={{ color: 'var(--text-primary)' }}>
+              Results
+            </motion.h1>
+            <motion.p variants={riseItem} className="text-sm font-medium mt-2" style={{ color: 'var(--text-muted)' }}>
+              {hasFilters
+                ? `${filtered.length} of ${finished.length} results`
+                : `${finished.length} of ${TOTAL_MATCHES} matches played`}
+              {selectedGroup ? ` · Group ${selectedGroup}` : ''}
+              {search ? ` · "${search}"` : ''}
+            </motion.p>
+          </motion.div>
+          {!isLoading && finished.length > 0 && (
+            <div className="flex items-center gap-3 pb-1">
+              <span
+                className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide uppercase px-2.5 py-1 rounded-full"
+                style={{
+                  background: syncStatus === 'fresh'
+                    ? 'rgba(34,197,94,0.1)'
+                    : syncStatus === 'cached'
+                      ? 'var(--accent-gold-soft)'
+                      : 'rgba(239,68,68,0.1)',
+                  color: syncStatus === 'fresh'
+                    ? 'rgb(34,197,94)'
+                    : syncStatus === 'cached'
+                      ? 'var(--accent-gold)'
+                      : 'rgb(239,68,68)',
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse"
+                  style={{
+                    background: syncStatus === 'fresh'
+                      ? 'rgb(34,197,94)'
+                      : syncStatus === 'cached'
+                        ? 'var(--accent-gold)'
+                        : 'rgb(239,68,68)',
+                  }} />
+                {syncStatus === 'fresh' ? 'Live' : syncStatus === 'cached' ? 'Cached' : 'Offline'}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Tournament progress bar */}
+        {!isLoading && finished.length > 0 && (
+          <div className="mt-4">
+            <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border-glass)' }}>
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: 'linear-gradient(90deg, var(--accent-gold), var(--accent-gold-glow))' }}
+                initial={{ width: 0 }}
+                animate={{ width: `${(finished.length / TOTAL_MATCHES) * 100}%` }}
+                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filter bar */}
@@ -118,13 +199,15 @@ export default function ResultsPage() {
         </div>
 
         {/* Group pills */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {GROUPS.map(g => (
             <button
               key={g}
               onClick={() => setSelectedGroup(selectedGroup === g ? undefined : g)}
               aria-pressed={selectedGroup === g}
-              className="w-8 h-8 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95"
+              aria-label={`Group ${g}`}
+              className="tap-pad w-8 h-8 rounded-lg text-xs font-bold
+                transition-[background-color,border-color,color] duration-150 active:scale-[0.96]"
               style={{
                 background: selectedGroup === g ? 'var(--accent-gold-soft)' : 'rgba(255,255,255,0.05)',
                 border: `1px solid ${selectedGroup === g ? 'var(--border-gold)' : 'var(--border-glass)'}`,
@@ -166,7 +249,7 @@ export default function ResultsPage() {
           <button
             onClick={clearFilters}
             className="flex items-center gap-1.5 text-xs font-medium px-2 py-2
-              transition-colors active:scale-95"
+              transition-colors active:scale-[0.96]"
             style={{ color: 'var(--text-muted)' }}
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-rose)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
@@ -181,8 +264,7 @@ export default function ResultsPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-52 rounded-glass border animate-pulse"
-              style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'var(--border-glass)' }} />
+            <MatchCardSkeleton key={i} />
           ))}
         </div>
       ) : finished.length === 0 ? (
@@ -197,15 +279,16 @@ export default function ResultsPage() {
           </p>
           <Link
             to="/fixtures"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold
-              transition-all active:scale-95"
+            className="group inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold
+              transition-[background-color,transform] active:scale-[0.96]"
             style={{
               background: 'var(--accent-gold-soft)',
               border: '1px solid var(--border-gold)',
               color: 'var(--accent-gold)',
             }}
           >
-            View Fixtures →
+            View Fixtures
+            <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       ) : filtered.length === 0 ? (
@@ -217,7 +300,7 @@ export default function ResultsPage() {
           </p>
           <button
             onClick={clearFilters}
-            className="mt-2 px-5 py-2 rounded-xl text-sm font-bold transition-all active:scale-95"
+            className="mt-2 px-5 py-2 rounded-xl text-sm font-bold transition-[background-color,transform] active:scale-[0.96]"
             style={{
               background: 'var(--accent-gold-soft)',
               border: '1px solid var(--border-gold)',
@@ -228,34 +311,90 @@ export default function ResultsPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-10">
-          {groups.map(group => (
-            <section key={group.dateKey}>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ background: 'var(--accent-gold)' }} />
-                <h2 className="text-[11px] font-semibold tracking-[0.12em] uppercase"
-                  style={{ color: 'var(--text-muted)' }}>
-                  {group.label}
+        <div className="space-y-12">
+
+          {/* Knockout Stage — grouped by round, distinct playoff cards */}
+          {rounds.length > 0 && (
+            <div className="space-y-8">
+              <div className="flex items-center gap-3">
+                <Trophy size={18} className="shrink-0" style={{ color: 'var(--accent-gold)' }} />
+                <h2 className="font-display text-xl tracking-[0.02em] uppercase"
+                  style={{ color: 'var(--text-primary)' }}>
+                  Knockout Stage
                 </h2>
-                <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
-                  {group.fixtures.length} {group.fixtures.length === 1 ? 'match' : 'matches'}
-                </span>
-                <div className="flex-1 h-px" style={{ background: 'var(--border-glass)' }} />
+                <div className="flex-1 h-px" style={{ background: 'var(--border-gold)' }} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
-                {group.fixtures.map(f => (
-                  <ResultCard
-                    key={f.id}
-                    fixture={f}
-                    offsetMin={offsetMin}
-                    index={cardIndex++}
-                    isNew={newIds.has(f.id)}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
+
+              {rounds.map(round => (
+                <section key={round.stage}>
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="text-[11px] font-bold tracking-[0.14em] uppercase"
+                      style={{ color: 'var(--accent-gold)' }}>
+                      {round.label}
+                    </span>
+                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {round.fixtures.length} {round.fixtures.length === 1 ? 'match' : 'matches'}
+                    </span>
+                    <div className="flex-1 h-px" style={{ background: 'var(--border-glass)' }} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
+                    {round.fixtures.map(f => (
+                      <KnockoutResultCard
+                        key={f.id}
+                        fixture={f}
+                        offsetMin={offsetMin}
+                        index={cardIndex++}
+                        isNew={newIds.has(f.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+
+          {/* Group Stage — grouped by date */}
+          {groups.length > 0 && (
+            <div className="space-y-10">
+              {rounds.length > 0 && (
+                <div className="flex items-center gap-3">
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: 'var(--text-muted)' }} />
+                  <h2 className="text-[11px] font-semibold tracking-[0.14em] uppercase"
+                    style={{ color: 'var(--text-muted)' }}>
+                    Group Stage
+                  </h2>
+                  <div className="flex-1 h-px" style={{ background: 'var(--border-glass)' }} />
+                </div>
+              )}
+              {groups.map(group => (
+                <section key={group.dateKey}>
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ background: 'var(--accent-gold)' }} />
+                    <h2 className="text-[11px] font-semibold tracking-[0.12em] uppercase"
+                      style={{ color: 'var(--text-muted)' }}>
+                      {group.label}
+                    </h2>
+                    <span className="text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                      {group.fixtures.length} {group.fixtures.length === 1 ? 'match' : 'matches'}
+                    </span>
+                    <div className="flex-1 h-px" style={{ background: 'var(--border-glass)' }} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
+                    {group.fixtures.map(f => (
+                      <ResultCard
+                        key={f.id}
+                        fixture={f}
+                        offsetMin={offsetMin}
+                        index={cardIndex++}
+                        isNew={newIds.has(f.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </motion.div>

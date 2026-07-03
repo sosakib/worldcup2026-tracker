@@ -8,6 +8,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useLiveMatches } from '../hooks/useLiveMatches';
 import { isInPlay, hasMatchEnded } from '../lib/liveMatch';
 import FixtureCard from '../components/fixtures/FixtureCard';
+import MatchCardSkeleton from '../components/fixtures/MatchCardSkeleton';
 import LiveBadge from '../components/fixtures/LiveBadge';
 import FixtureList from '../components/fixtures/FixtureList';
 import MatchHistory from '../components/fixtures/MatchHistory';
@@ -15,6 +16,7 @@ import StoryDownload from '../components/fixtures/StoryDownload';
 import { GROUPS, STAGES } from '../utils/constants';
 import { getIsoCode, getFlagUrl } from '../utils/flagUtils';
 import { buildTeamGradient } from '../lib/teamColors';
+import { staggerHeader, riseItem } from '../utils/motion';
 
 const PAGE_SIZE = 24;
 
@@ -149,21 +151,22 @@ export default function FixturesPage() {
         animate={{ opacity: 1 }}
         className="max-w-5xl xl:max-w-6xl min-[1920px]:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
       >
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="font-display text-4xl lg:text-5xl min-[1440px]:text-6xl tracking-[0.01em] uppercase"
+        {/* Header — title and subtitle cascade in (§5 split & stagger) */}
+        <motion.div className="mb-8" variants={staggerHeader} initial="initial" animate="animate">
+          <motion.h1 variants={riseItem}
+            className="font-display text-4xl lg:text-5xl min-[1440px]:text-6xl tracking-[0.01em] uppercase"
             style={{ color: 'var(--text-primary)' }}>
             Fixtures
-          </h1>
-          <p className="text-sm mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>
+          </motion.h1>
+          <motion.p variants={riseItem} className="text-sm mt-2 font-medium" style={{ color: 'var(--text-muted)' }}>
             {hasFilters
               ? `${fixtures.length} of ${totalFixtures} matches`
               : `${fixtures.length} matches · June 11 to July 19, 2026`}
             {selectedTeamName ? ` · ${selectedTeamName}` : ''}
             {selectedGroup ? ` · Group ${selectedGroup}` : ''}
             {search ? ` · "${search}"` : ''}
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
 
         {/* Filter bar */}
         <div className="glass-card p-4 mb-6 flex flex-wrap gap-3 items-center">
@@ -212,12 +215,15 @@ export default function FixturesPage() {
           </div>
 
           {/* Group pills */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {GROUPS.map(g => (
               <button
                 key={g}
                 onClick={() => { setSelectedGroup(selectedGroup === g ? undefined : g); setSelectedTeamId(undefined); setSelectedTeamName(''); }}
-                className={`w-8 h-8 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95`}
+                aria-pressed={selectedGroup === g}
+                aria-label={`Group ${g}`}
+                className={`tap-pad w-8 h-8 rounded-lg text-xs font-bold
+                  transition-[background-color,border-color,color] duration-150 active:scale-[0.96]`}
                 style={{
                   background: selectedGroup === g ? 'var(--accent-gold-soft)' : 'rgba(255,255,255,0.05)',
                   border: `1px solid ${selectedGroup === g ? 'var(--border-gold)' : 'var(--border-glass)'}`,
@@ -259,7 +265,7 @@ export default function FixturesPage() {
               onClick={downloadSchedule}
               disabled={downloading}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold
-                transition-all duration-200 active:scale-95 disabled:opacity-60"
+                transition-[opacity,transform] duration-200 active:scale-[0.96] disabled:opacity-60"
               style={{
                 background: 'var(--accent-gold-soft)',
                 border: '1px solid var(--border-gold)',
@@ -276,7 +282,7 @@ export default function FixturesPage() {
             <button
               onClick={clearFilters}
               className="flex items-center gap-1.5 text-xs font-medium px-2 py-2
-                transition-colors active:scale-95"
+                transition-colors active:scale-[0.96]"
               style={{ color: 'var(--text-muted)' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'var(--accent-rose)')}
               onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-muted)')}
@@ -300,7 +306,7 @@ export default function FixturesPage() {
               <img
                 src={getFlagUrl(selectedTeamName, 'w40')}
                 alt={selectedTeamName}
-                className="w-10 h-7 rounded object-cover border border-white/10"
+                className="w-10 h-7 rounded object-cover img-outline"
               />
               <div>
                 <p className="font-black text-sm" style={{ color: 'var(--accent-gold)' }}>
@@ -336,10 +342,9 @@ export default function FixturesPage() {
 
         {/* Fixture list */}
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1440px]:grid-cols-3 gap-4 min-[1440px]:gap-5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-52 rounded-glass border animate-pulse"
-                style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'var(--border-glass)' }} />
+              <MatchCardSkeleton key={i} />
             ))}
           </div>
         ) : (

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { KnockoutData, KnockoutMatch } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
 import { Trophy } from 'lucide-react';
@@ -18,7 +19,6 @@ interface SlotProps {
   score?: number | null;
   opponent_score?: number | null;
   isWinner?: boolean;
-  label?: string;
 }
 
 function SlotFlag({ team }: { team?: string }) {
@@ -34,14 +34,14 @@ function SlotFlag({ team }: { team?: string }) {
       src={getFlagUrl(team!, 'w20')}
       alt=""
       aria-hidden="true"
-      className="w-5 h-3.5 rounded-[2px] object-cover shrink-0 border border-white/10"
+      className="w-5 h-3.5 rounded-[2px] object-cover shrink-0 img-outline"
       loading="lazy"
       onError={e => { (e.target as HTMLImageElement).style.opacity = '0'; }}
     />
   );
 }
 
-function MatchSlot({ team, score, opponent_score, isWinner, label }: SlotProps) {
+function MatchSlot({ team, score, opponent_score, isWinner }: SlotProps) {
   const hasScore = score !== null && score !== undefined;
   const won = hasScore && score! > (opponent_score ?? -1);
   const isReal = !!team && team !== 'TBD' && !!getIsoCode(team);
@@ -56,7 +56,7 @@ function MatchSlot({ team, score, opponent_score, isWinner, label }: SlotProps) 
         <SlotFlag team={team} />
         <span className={`font-semibold truncate text-[11px] ${isWinner ? 'winner-shimmer' : ''}`}
           style={!isWinner ? { color: isReal ? 'var(--text-primary)' : 'var(--text-muted)' } : undefined}>
-          {team || label || 'TBD'}
+          {team || 'TBD'}
         </span>
       </div>
       {hasScore && (
@@ -71,11 +71,10 @@ function MatchSlot({ team, score, opponent_score, isWinner, label }: SlotProps) 
 
 interface MatchCardProps {
   match?: KnockoutMatch;
-  slotHome?: string;
-  slotAway?: string;
 }
 
-function MatchCard({ match, slotHome, slotAway }: MatchCardProps) {
+function MatchCard({ match }: MatchCardProps) {
+  const navigate = useNavigate();
   const homeWon = match?.home_score !== null && match?.home_score !== undefined &&
     match?.away_score !== null && match?.away_score !== undefined &&
     match.home_score > match.away_score!;
@@ -83,69 +82,62 @@ function MatchCard({ match, slotHome, slotAway }: MatchCardProps) {
     match?.away_score !== null && match?.away_score !== undefined &&
     match.away_score! > match.home_score;
 
+  const matchId = match?.id;
+  const goToMatch = () => { if (matchId != null) navigate(`/match/${matchId}`); };
+
   return (
-    <div className="w-40 rounded-lg overflow-hidden flex-shrink-0"
+    <div
+      className={`result-card w-40 rounded-lg overflow-hidden flex-shrink-0 ${matchId != null ? 'cursor-pointer' : ''}`}
       style={{ border: '1px solid var(--border-glass)', background: 'var(--bg-glass)',
-        boxShadow: 'var(--shadow-glass)' }}>
+        boxShadow: 'var(--shadow-glass)' }}
+      role={matchId != null ? 'button' : undefined}
+      tabIndex={matchId != null ? 0 : undefined}
+      aria-label={matchId != null ? `${teamName(match, 'home') || 'TBD'} vs ${teamName(match, 'away') || 'TBD'}` : undefined}
+      onClick={matchId != null ? goToMatch : undefined}
+      onKeyDown={matchId != null ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToMatch(); } }) : undefined}
+    >
       <MatchSlot
-        team={teamName(match, 'home') || slotHome}
+        team={teamName(match, 'home')}
         score={match?.home_score}
         opponent_score={match?.away_score}
         isWinner={homeWon}
-        label={slotHome}
       />
       <div className="h-px" style={{ background: 'var(--border-glass)' }} />
       <MatchSlot
-        team={teamName(match, 'away') || slotAway}
+        team={teamName(match, 'away')}
         score={match?.away_score}
         opponent_score={match?.home_score}
         isWinner={awayWon}
-        label={slotAway}
       />
     </div>
   );
 }
 
-function RoundColumn({ title, matches, slotLabels }: {
+/**
+ * Renders every match handed to it — no truncation. Each round's array
+ * already comes fully sized (16/8/4/2) from the knockout data pipeline; this
+ * component's only job is to lay them out, never to decide how many exist.
+ */
+function RoundColumn({ title, matches }: {
   title: string;
   matches: KnockoutMatch[];
-  slotLabels?: string[][];
 }) {
   return (
     <div className="flex flex-col gap-3 min-w-[168px]">
       <div className="text-[10px] font-semibold uppercase tracking-widest text-center pb-1"
         style={{ color: 'var(--accent-gold)', borderBottom: '1px solid var(--border-glass)' }}>
         {title}
+        <span className="ml-1.5 font-normal normal-case" style={{ color: 'var(--text-muted)' }}>
+          ({matches.length})
+        </span>
       </div>
       <div className="flex flex-col justify-around flex-1 gap-3">
-        {matches.length > 0
-          ? matches.map((m, i) => (
-              <MatchCard
-                key={m.match_id || m.id || i}
-                match={m}
-                slotHome={slotLabels?.[i]?.[0]}
-                slotAway={slotLabels?.[i]?.[1]}
-              />
-            ))
-          : Array.from({ length: Math.max(slotLabels?.length || 1, 1) }).map((_, i) => (
-              <MatchCard
-                key={i}
-                slotHome={slotLabels?.[i]?.[0] || 'TBD'}
-                slotAway={slotLabels?.[i]?.[1] || 'TBD'}
-              />
-            ))}
+        {matches.map((m, i) => (
+          <MatchCard key={m.match_id || m.id || i} match={m} />
+        ))}
       </div>
     </div>
   );
-}
-
-function generateR32Slots(): string[][] {
-  return [
-    ['1A','2C'],['1B','2D'],['1C','2A'],['1D','2B'],
-    ['1E','2G'],['1F','2H'],['1G','2E'],['1H','2F'],
-    ['1I','2K'],['1J','2L'],['1K','2I'],['1L','2J'],
-    ['3rd-1','3rd-2'],['3rd-3','3rd-4'],['3rd-5','3rd-6'],['3rd-7','3rd-8'],
-  ];
 }
 
 export default function KnockoutBracket({ knockout }: Props) {
@@ -160,42 +152,26 @@ export default function KnockoutBracket({ knockout }: Props) {
     <div className="overflow-x-auto pb-4 snap-x snap-mandatory sm:snap-none">
       <div className="flex gap-6 items-start min-w-max px-2 py-4">
         <div className="snap-start">
-          <RoundColumn
-            title="Round of 32"
-            matches={r32.slice(0, 8)}
-            slotLabels={generateR32Slots().slice(0, 8)}
-          />
+          <RoundColumn title="Round of 32" matches={r32} />
         </div>
 
         {/* vertical separator */}
         <div className="w-px self-stretch mx-1 mt-8" style={{ background: 'var(--border-glass)' }} />
 
         <div className="snap-start">
-          <RoundColumn
-            title="Round of 16"
-            matches={r16.slice(0, 4)}
-            slotLabels={[['W49','W50'],['W51','W52'],['W53','W54'],['W55','W56']]}
-          />
+          <RoundColumn title="Round of 16" matches={r16} />
         </div>
 
         <div className="w-px self-stretch mx-1 mt-8" style={{ background: 'var(--border-glass)' }} />
 
         <div className="snap-start">
-          <RoundColumn
-            title="Quarter-Finals"
-            matches={qf.slice(0, 2)}
-            slotLabels={[['W57','W58'],['W59','W60']]}
-          />
+          <RoundColumn title="Quarter-Finals" matches={qf} />
         </div>
 
         <div className="w-px self-stretch mx-1 mt-8" style={{ background: 'var(--border-glass)' }} />
 
         <div className="snap-start">
-          <RoundColumn
-            title="Semi-Finals"
-            matches={sf.slice(0, 1)}
-            slotLabels={[['W QF1','W QF2']]}
-          />
+          <RoundColumn title="Semi-Finals" matches={sf} />
         </div>
 
         <div className="w-px self-stretch mx-1 mt-8" style={{ background: 'var(--border-glass)' }} />
@@ -206,9 +182,7 @@ export default function KnockoutBracket({ knockout }: Props) {
             style={{ color: 'var(--accent-gold)', borderBottom: '1px solid var(--border-gold)' }}>
             Final
           </div>
-          {fin
-            ? <MatchCard match={fin as KnockoutMatch} slotHome="SF1 Winner" slotAway="SF2 Winner" />
-            : <MatchCard slotHome="SF1 Winner" slotAway="SF2 Winner" />}
+          <MatchCard match={fin as KnockoutMatch | undefined} />
 
           <div className="champion-slot flex flex-col items-center gap-2 mt-2 p-3">
             <Trophy size={20} style={{ color: 'var(--accent-gold)' }} />

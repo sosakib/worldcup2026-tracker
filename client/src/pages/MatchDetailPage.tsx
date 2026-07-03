@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowLeft, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin, Calendar, Clock, Trophy } from 'lucide-react';
 import { getFlagUrl, getIsoCode } from '../utils/flagUtils';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -37,9 +37,39 @@ export default function MatchDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 animate-pulse">
-        <div className="h-8 w-24 rounded-xl mb-8" style={{ background: 'var(--bg-glass-strong)' }} />
-        <div className="h-64 rounded-3xl" style={{ background: 'var(--bg-glass-strong)' }} />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8" aria-hidden="true">
+        {/* Back link */}
+        <div className="skeleton-block h-4 w-24 rounded mb-8" />
+        {/* Hero scoreboard */}
+        <div className="glass-panel p-5 sm:p-10 mb-6">
+          {/* Badge row */}
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <div className="skeleton-block h-4 w-16 rounded-full" />
+            <div className="skeleton-block h-4 w-20 rounded-full" />
+          </div>
+          {/* Teams + score */}
+          <div className="flex items-center justify-between gap-3 sm:gap-6">
+            <div className="flex-1 flex flex-col items-center gap-4">
+              <div className="skeleton-block w-20 h-14 rounded-lg" />
+              <div className="skeleton-block h-4 w-20 rounded" />
+            </div>
+            <div className="flex flex-col items-center gap-2 shrink-0 sm:min-w-[120px]">
+              <div className="skeleton-block h-16 w-28 rounded-xl" />
+              <div className="skeleton-block h-3 w-16 rounded" />
+            </div>
+            <div className="flex-1 flex flex-col items-center gap-4">
+              <div className="skeleton-block w-20 h-14 rounded-lg" />
+              <div className="skeleton-block h-4 w-20 rounded" />
+            </div>
+          </div>
+          {/* Meta row */}
+          <div className="flex flex-wrap items-center justify-center gap-4 mt-8 pt-6"
+            style={{ borderTop: '1px solid var(--border-glass)' }}>
+            <div className="skeleton-block h-3.5 w-32 rounded" />
+            <div className="skeleton-block h-3.5 w-28 rounded" />
+            <div className="skeleton-block h-3.5 w-24 rounded" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -49,8 +79,11 @@ export default function MatchDetailPage() {
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <p className="text-xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Match not found</p>
         <p className="mb-6" style={{ color: 'var(--text-muted)' }}>This match doesn't exist or has been removed.</p>
-        <Link to="/fixtures" className="font-semibold hover:underline" style={{ color: 'var(--accent-gold)' }}>
-          ← Back to Fixtures
+        <Link to="/fixtures"
+          className="inline-flex items-center gap-2 font-semibold hover:underline group"
+          style={{ color: 'var(--accent-gold)' }}>
+          <ArrowLeft size={16} className="transition-transform group-hover:-translate-x-0.5" />
+          Back to Fixtures
         </Link>
       </div>
     );
@@ -63,6 +96,17 @@ export default function MatchDetailPage() {
   const isUpcoming  = !isFinished && !isPostponed;
   const isFinal     = fixture.stage === 'final';
   const stageLabel  = fixture.stage ? STAGE_LABELS[fixture.stage] : undefined;
+
+  // Knockout decider: extra time / penalties drive the FT label + shootout line.
+  const pen        = fixture.pen_score ?? null;
+  const et         = fixture.et_score ?? null;
+  const penHomeWon = pen ? pen[0] > pen[1] : false;
+  const ftLabel    = pen ? 'After Penalties' : et ? 'After Extra Time' : 'Full Time';
+  const winnerName = fixture.winner_name
+    ?? (hasResult
+      ? (fixture.home_score! > fixture.away_score! ? fixture.home_team_name
+        : fixture.away_score! > fixture.home_score! ? fixture.away_team_name : null)
+      : null);
 
   const homeIso = getIsoCode(fixture.home_team_name);
   const awayIso = getIsoCode(fixture.away_team_name);
@@ -146,7 +190,7 @@ export default function MatchDetailPage() {
                 <img
                   src={homeFlag}
                   alt={fixture.home_team_name}
-                  className="w-20 h-14 rounded-lg object-cover border border-white/15
+                  className="w-20 h-14 rounded-lg object-cover img-outline
                     shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
                   onError={e => { (e.target as HTMLImageElement).style.opacity = '0.3'; }}
                 />
@@ -186,7 +230,7 @@ export default function MatchDetailPage() {
                   {hasResult ? (
                     <div className="font-black text-6xl sm:text-7xl tabular tracking-tight text-gold">
                       {fixture.home_score}
-                      <span className="mx-3 font-light text-5xl" style={{ color: 'var(--text-muted)' }}>:</span>
+                      <span className="mx-3 font-light" style={{ color: 'var(--text-muted)' }}>:</span>
                       {fixture.away_score}
                     </div>
                   ) : (
@@ -197,8 +241,27 @@ export default function MatchDetailPage() {
                   )}
                   <span className="text-xs font-bold tracking-[0.2em] uppercase"
                     style={{ color: 'var(--text-muted)' }}>
-                    Full Time
+                    {ftLabel}
                   </span>
+                  {pen && (
+                    <div className="flex items-center gap-2 mt-1 rounded-full px-3 py-1"
+                      style={{ background: 'var(--accent-gold-soft)', border: '1px solid var(--border-gold)' }}>
+                      <span className="text-[10px] font-black tracking-[0.16em] uppercase"
+                        style={{ color: 'var(--accent-gold)' }}>
+                        Pens
+                      </span>
+                      <span className="font-black text-sm tabular">
+                        <span style={{ color: penHomeWon ? 'var(--accent-gold)' : 'var(--text-muted)' }}>{pen[0]}</span>
+                        <span className="mx-1 font-light" style={{ color: 'var(--text-muted)' }}>–</span>
+                        <span style={{ color: !penHomeWon ? 'var(--accent-gold)' : 'var(--text-muted)' }}>{pen[1]}</span>
+                      </span>
+                    </div>
+                  )}
+                  {winnerName && fixture.stage !== 'group' && (
+                    <span className="text-[11px] font-semibold mt-1" style={{ color: 'var(--accent-gold)' }}>
+                      {winnerName} advance
+                    </span>
+                  )}
                 </>
               ) : isPostponed ? (
                 <span className="text-lg font-bold rounded-xl px-4 py-2"
@@ -228,7 +291,7 @@ export default function MatchDetailPage() {
                 <img
                   src={awayFlag}
                   alt={fixture.away_team_name}
-                  className="w-20 h-14 rounded-lg object-cover border border-white/15
+                  className="w-20 h-14 rounded-lg object-cover img-outline
                     shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
                   onError={e => { (e.target as HTMLImageElement).style.opacity = '0.3'; }}
                 />
@@ -330,11 +393,12 @@ export default function MatchDetailPage() {
           All Fixtures
         </Link>
         <Link to="/wallchart"
-          className="text-sm font-semibold transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold transition-colors group"
           style={{ color: 'var(--accent-gold)' }}
           onMouseEnter={e => (e.currentTarget.style.color = '#f0e68c')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent-gold)')}>
-          Wall Chart →
+          Wall Chart
+          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
     </motion.div>

@@ -1,89 +1,55 @@
 import axios from 'axios';
-import { Fixture, GoalScorer } from '@shared/types';
+import { Fixture } from '@shared/types';
+import {
+  FinalScore,
+  KnockoutEntry,
+  OpenFootballMatch,
+  parseOpenFootball,
+  pairKey,
+  deriveOutcome,
+} from './knockoutEngine';
 
-/**
- * Final-score overlay from the community worldcup26.ir API.
- *
- * The static fixtures.json never gets scores written into it, so once a
- * match has been played its result is fetched from this free, CORS-open,
- * read-only endpoint and merged onto our fixtures at load time. Only games
- * the API marks finished are applied - this is a results backfill, not a
- * live feed. If the API is down or its shape changes, the catch in
- * fetchFinalScores leaves the app exactly as it was (–:– placeholders).
- *
- * The API's match numbering does NOT line up with ours (their schedule
- * orders group games differently), so games are matched by normalized
- * home/away team-name pair plus a same-day kickoff check.
- */
+const OPENFOOTBALL_URL =
+  'https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json';
+const FALLBACK_API_URL = 'https://worldcup26.ir/get/games';
+const FETCH_TIMEOUT_MS = 8_000;
+const SCORES_TTL_MS = 3 * 60_000;
+const CACHE_KEY = 'wc2026_scores';
 
-const SCORE_API_URL = 'https://worldcup26.ir/get/games';
-const FETCH_TIMEOUT_MS = 7_000;
+export type { FinalScore, KnockoutEntry } from './knockoutEngine';
 
-interface ApiGame {
-  id: string;
+interface FallbackApiGame {
+  finished: string;
   home_score: string;
   away_score: string;
-  finished: string; // "TRUE" | "FALSE"
-  local_date: string; // "06/11/2026 13:00" (stadium-local)
+  local_date: string;
   home_team_name_en?: string;
   away_team_name_en?: string;
-  /** Quasi-array string: {"I.B. Hwang 67'","H.G. Oh 80'"} — quote style varies */
   home_scorers?: string;
   away_scorers?: string;
 }
 
-export interface FinalScore {
-  home: number;
-  away: number;
-  /** ms timestamp of the API game's calendar day, for kickoff sanity check */
-  dayMs: number;
-  homeScorers: GoalScorer[];
-  awayScorers: GoalScorer[];
+export type ScoreSyncStatus = 'fresh' | 'cached' | 'stale';
+
+export interface ScoreData {
+  /** name-pair → result (group stage + knockout fallback). */
+  byKey: Map<string, FinalScore>;
+  /** official match number → knockout result (authoritative knockout join). */
+  byNum: Map<number, KnockoutEntry>;
 }
 
-/** Both sources use English names but disagree on a few spellings */
-const NAME_ALIASES: Record<string, string> = {
-  'united states': 'usa',
-  'democratic republic of the congo': 'dr congo',
-  'congo dr': 'dr congo',
-  'turkiye': 'turkey',
-  'türkiye': 'turkey',
-  'south korea': 'korea republic',
-  'korea republic': 'korea republic',
-};
+let scoresPromise: Promise<ScoreData> | null = null;
+let scoresFetchedAt = 0;
+let lastSyncStatus: ScoreSyncStatus = 'stale';
 
-function normTeam(name: string): string {
-  const base = name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '') // strip diacritics: Curacao etc.
-    .trim()
-    .toLowerCase();
-  return NAME_ALIASES[base] ?? base;
+export function getSyncStatus(): ScoreSyncStatus {
+  return lastSyncStatus;
 }
 
-function pairKey(home: string, away: string): string {
-  return `${normTeam(home)}|${normTeam(away)}`;
-}
-
-/** Parse the API's "MM/DD/YYYY HH:mm" into a UTC day timestamp */
-function parseApiDay(localDate: string): number {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(localDate ?? '');
-  if (!m) return NaN;
-  return Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
-}
-
-/**
- * Parse the API's scorer pseudo-array. Observed shapes:
- *   {"I.B. Hwang 67'","H.G. Oh 80'"}   (straight quotes)
- *   {“J. Quiñones 9'”,...}    (curly quotes, same payload)
- *   "null" / "" when no goals.
- * Entries the minute-regex can't split are kept whole as the name, so a
- * future format change degrades to "name only" instead of dropping goals.
- */
-function parseScorers(raw: string | undefined | null): GoalScorer[] {
+function parseFallbackScorers(raw: string | undefined | null) {
   if (!raw || raw === 'null' || raw === '{}') return [];
-  const out: GoalScorer[] = [];
-  const entryRe = /["“”]([^"“”]+)["“”]/g;
+  const out: { name: string; minute: string | null }[] = [];
+  const entryRe = /["""]([^"""]+)["""]/g;
   let m: RegExpExecArray | null;
   while ((m = entryRe.exec(raw))) {
     const entry = m[1].trim();
@@ -95,88 +61,175 @@ function parseScorers(raw: string | undefined | null): GoalScorer[] {
   return out;
 }
 
-let scoresPromise: Promise<Map<string, FinalScore>> | null = null;
-let scoresFetchedAt = 0;
+function parseFallbackDay(localDate: string): number {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(localDate ?? '');
+  if (!m) return NaN;
+  return Date.UTC(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
+}
 
-/** Results refresh cadence: just under the Results page's 5-min poll, so
- *  every poll actually hits the network instead of the session-pinned map. */
-const SCORES_TTL_MS = 4 * 60_000;
+/** The fallback feed has no extra-time/penalty fields — treat as regulation. */
+function parseFallbackApi(games: FallbackApiGame[]): Map<string, FinalScore> {
+  const scores = new Map<string, FinalScore>();
+  for (const g of games) {
+    if (g.finished !== 'TRUE') continue;
+    if (!g.home_team_name_en || !g.away_team_name_en) continue;
+    const home = Number.parseInt(g.home_score, 10);
+    const away = Number.parseInt(g.away_score, 10);
+    if (!Number.isFinite(home) || !Number.isFinite(away)) continue;
+    const outcome = deriveOutcome({ ft: [home, away] });
+    scores.set(pairKey(g.home_team_name_en, g.away_team_name_en), {
+      ...outcome,
+      dayMs: parseFallbackDay(g.local_date),
+      homeScorers: parseFallbackScorers(g.home_scorers),
+      awayScorers: parseFallbackScorers(g.away_scorers),
+    });
+  }
+  return scores;
+}
 
-/**
- * Fetch finished games and key them by team pair. Resolves to an empty map
- * on any failure so callers can merge unconditionally. The request is shared
- * across fixtures, standings, and wall chart, and re-fetched once the TTL
- * lapses so newly finished matches appear without a full page reload.
- */
-export function fetchFinalScores(): Promise<Map<string, FinalScore>> {
+interface CacheShape {
+  ts: number;
+  byKey: Record<string, FinalScore>;
+  byNum: Record<string, KnockoutEntry>;
+}
+
+function saveToCache(data: ScoreData): void {
+  try {
+    const payload: CacheShape = {
+      ts: Date.now(),
+      byKey: Object.fromEntries(data.byKey),
+      byNum: Object.fromEntries(data.byNum),
+    };
+    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    /* quota or private browsing */
+  }
+}
+
+function loadFromCache(): ScoreData | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CacheShape;
+    if (!parsed?.byKey) return null;
+    return {
+      byKey: new Map(Object.entries(parsed.byKey)),
+      byNum: new Map(
+        Object.entries(parsed.byNum ?? {}).map(([k, v]) => [Number(k), v]),
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function requestScores(): Promise<ScoreData> {
+  let data: ScoreData = { byKey: new Map(), byNum: new Map() };
+  let usedNetwork = false;
+
+  try {
+    const res = await axios.get<{ matches: OpenFootballMatch[] }>(OPENFOOTBALL_URL, {
+      timeout: FETCH_TIMEOUT_MS,
+    });
+    data = parseOpenFootball(res.data.matches ?? []);
+    usedNetwork = data.byKey.size > 0;
+  } catch {
+    /* openfootball down — try fallback */
+  }
+
+  if (data.byKey.size === 0) {
+    try {
+      const res = await axios.get<{ games: FallbackApiGame[] }>(FALLBACK_API_URL, {
+        timeout: FETCH_TIMEOUT_MS,
+      });
+      data = { byKey: parseFallbackApi(res.data?.games ?? []), byNum: new Map() };
+      usedNetwork = data.byKey.size > 0;
+    } catch {
+      /* both sources down */
+    }
+  }
+
+  if (usedNetwork) {
+    lastSyncStatus = 'fresh';
+    saveToCache(data);
+    return data;
+  }
+
+  const cached = loadFromCache();
+  if (cached && cached.byKey.size > 0) {
+    lastSyncStatus = 'cached';
+    return cached;
+  }
+
+  lastSyncStatus = 'stale';
+  return data;
+}
+
+export function fetchScoreData(): Promise<ScoreData> {
   const now = Date.now();
   if (!scoresPromise || now - scoresFetchedAt > SCORES_TTL_MS) {
     scoresFetchedAt = now;
-    scoresPromise = requestFinalScores().then(scores => {
-      // Don't pin a failed (empty) result for the whole TTL; the next
-      // caller retries.
-      if (scores.size === 0) scoresPromise = null;
-      return scores;
+    scoresPromise = requestScores().then(data => {
+      if (data.byKey.size === 0) scoresPromise = null;
+      return data;
     });
   }
   return scoresPromise;
 }
 
-async function requestFinalScores(): Promise<Map<string, FinalScore>> {
-  const scores = new Map<string, FinalScore>();
-  try {
-    const { data } = await axios.get<{ games: ApiGame[] }>(SCORE_API_URL, {
-      timeout: FETCH_TIMEOUT_MS,
-    });
-    const games = Array.isArray(data?.games) ? data.games : [];
-    for (const g of games) {
-      if (g.finished !== 'TRUE') continue;
-      if (!g.home_team_name_en || !g.away_team_name_en) continue;
-      const home = Number.parseInt(g.home_score, 10);
-      const away = Number.parseInt(g.away_score, 10);
-      if (!Number.isFinite(home) || !Number.isFinite(away)) continue;
-      scores.set(pairKey(g.home_team_name_en, g.away_team_name_en), {
-        home,
-        away,
-        dayMs: parseApiDay(g.local_date),
-        homeScorers: parseScorers(g.home_scorers),
-        awayScorers: parseScorers(g.away_scorers),
-      });
-    }
-  } catch {
-    // Best-effort enrichment only - static data remains the source of truth
-  }
-  return scores;
+/** Back-compat: name-keyed map only (used by group/standings + wall chart). */
+export async function fetchFinalScores(): Promise<Map<string, FinalScore>> {
+  return (await fetchScoreData()).byKey;
 }
 
 const DAY_MS = 86_400_000;
 
+function winnerName(
+  side: 'home' | 'away' | null,
+  home: string,
+  away: string,
+): string | null {
+  if (side === 'home') return home;
+  if (side === 'away') return away;
+  return null;
+}
+
 /**
- * Overlay final scores onto fixtures. Returns new fixture objects where a
- * result applied; untouched fixtures are passed through by reference.
+ * Overlay name-matched results onto fixtures. Group matches resolve by team
+ * name; knockout matches also get their extra-time / penalty fields here as a
+ * fallback (the authoritative join is reconcileKnockoutResults, by match
+ * number). Idempotent.
  */
 export function applyFinalScores(
   fixtures: Fixture[],
-  scores: Map<string, FinalScore>
+  scores: Map<string, FinalScore>,
 ): Fixture[] {
   if (scores.size === 0) return fixtures;
   return fixtures.map(f => {
     if (!f.home_team_name || !f.away_team_name || !f.match_date) return f;
     const result = scores.get(pairKey(f.home_team_name, f.away_team_name));
     if (!result) return f;
-    // Same-pair collisions across stages are guarded by the kickoff day:
-    // accept only when the API day is within a day of our scheduled date.
     if (Number.isFinite(result.dayMs)) {
       const ourDay = Date.parse(f.match_date);
       if (!Number.isFinite(ourDay) || Math.abs(ourDay - result.dayMs) > 1.5 * DAY_MS) {
         return f;
       }
     }
+    const isKnockout = f.stage !== 'group';
     return {
       ...f,
       home_score: result.home,
       away_score: result.away,
       status: 'finished' as const,
+      ...(isKnockout
+        ? {
+            ht_score: result.ht,
+            et_score: result.et,
+            pen_score: result.pen,
+            decided_by: result.decidedBy,
+            winner_name: winnerName(result.winnerSide, f.home_team_name, f.away_team_name),
+          }
+        : {}),
       ...(result.homeScorers.length ? { home_scorers: result.homeScorers } : {}),
       ...(result.awayScorers.length ? { away_scorers: result.awayScorers } : {}),
     };

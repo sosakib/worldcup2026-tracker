@@ -3,25 +3,19 @@ import { useQuery } from '@tanstack/react-query';
 import { Fixture } from '@shared/types';
 import { fetchAllFixtures } from '../lib/staticApi';
 import { hasMatchEnded } from '../lib/liveMatch';
+import { getSyncStatus, ScoreSyncStatus } from '../lib/scoreSync';
 
-const POLL_MS = 5 * 60_000;
+const POLL_MS = 4 * 60_000;
 
-/**
- * Finished matches for the Results page, newest first.
- *
- * Shares the 'fixtures-all' cache with the rest of the app, but adds a
- * 5-minute poll while mounted so results landing mid-session appear without
- * a reload (scoreSync's TTL is shorter than this interval, so each poll
- * really refetches the score API). Matches that finish during the session
- * are reported in `newIds` so the UI can highlight them.
- */
 export function useResults() {
   const query = useQuery({
     queryKey: ['fixtures-all'],
     queryFn: fetchAllFixtures,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 2 * 60 * 1000,
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: false,
+    refetchOnMount: 'always' as const,
+    refetchOnWindowFocus: true,
   });
 
   const fixtures: Fixture[] = query.data?.data ?? [];
@@ -53,5 +47,7 @@ export function useResults() {
     }
   }, [finished, query.isSuccess]);
 
-  return { finished, newIds, isLoading: query.isLoading, isError: query.isError };
+  const syncStatus: ScoreSyncStatus = query.isSuccess ? getSyncStatus() : 'stale';
+
+  return { finished, newIds, isLoading: query.isLoading, isError: query.isError, syncStatus };
 }

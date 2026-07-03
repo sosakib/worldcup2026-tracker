@@ -14,6 +14,12 @@ export interface GoalScorer {
   minute: string | null;
 }
 
+/** How a knockout match was decided. */
+export type KnockoutDecision = 'regulation' | 'extra_time' | 'penalties';
+
+/** Score pair [home, away]. */
+export type ScorePair = [number, number];
+
 export interface Fixture {
   id: number;
   home_team_id?: number;
@@ -35,6 +41,16 @@ export interface Fixture {
   /** Goal scorers, overlaid client-side from the score API for finished matches */
   home_scorers?: GoalScorer[];
   away_scorers?: GoalScorer[];
+  /** Half-time score [home, away] (knockout + group) */
+  ht_score?: ScorePair | null;
+  /** Score after extra time, present only when the match went to ET */
+  et_score?: ScorePair | null;
+  /** Penalty shootout score [home, away], present only when decided on penalties */
+  pen_score?: ScorePair | null;
+  /** How a knockout match was decided (regulation / extra time / penalties) */
+  decided_by?: KnockoutDecision;
+  /** Resolved winner's team name for a decided knockout match */
+  winner_name?: string | null;
 }
 
 export interface LiveScore {

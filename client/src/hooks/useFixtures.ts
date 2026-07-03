@@ -11,7 +11,8 @@ export function useFixtures(params: FixtureFilters = {}) {
   return useQuery<{ data: Fixture[]; count: number }, Error, { data: Fixture[]; count: number }>({
     queryKey: ['fixtures-all'],
     queryFn: fetchAllFixtures,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: true,
     select: all => {
       const filtered = filterFixtures(all.data, params);
       return { data: filtered, count: all.count };

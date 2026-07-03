@@ -4,16 +4,17 @@ import { getFlagUrl } from '../../utils/flagUtils';
 
 interface Props {
   group: GroupData;
+  index?: number;
 }
 
-export default function GroupCard({ group }: Props) {
+export default function GroupCard({ group, index = 0 }: Props) {
   const standings = group.standings || [];
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index, 12) * 0.04, duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
       className="glass-card overflow-hidden"
     >
       {/* Header */}
@@ -61,7 +62,7 @@ export default function GroupCard({ group }: Props) {
                     src={getFlagUrl(row.team_name, 'w20')}
                     alt=""
                     aria-hidden="true"
-                    className="w-5 h-3.5 rounded-[2px] object-cover shrink-0 border border-white/10"
+                    className="w-5 h-3.5 rounded-[2px] object-cover shrink-0 img-outline"
                     onError={e => { (e.target as HTMLImageElement).style.opacity = '0'; }}
                   />
                   <span className="text-[11px] font-semibold truncate"

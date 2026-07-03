@@ -35,7 +35,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           </p>
           <button
             onClick={() => { this.setState({ hasError: false }); window.location.reload(); }}
-            className="px-6 py-2.5 rounded-xl text-sm font-bold transition-all active:scale-95"
+            className="px-6 py-2.5 rounded-xl text-sm font-bold transition-[background-color,transform] active:scale-[0.96]"
             style={{
               background: 'var(--accent-gold-soft)',
               border: '1px solid var(--border-gold)',

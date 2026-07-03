@@ -34,7 +34,7 @@ function TeamFlag({ name }: { name: string }) {
       src={getFlagUrl(name, 'w80')}
       alt={name}
       className="w-10 h-7 sm:w-12 sm:h-8 shrink-0 rounded-md object-cover
-        shadow-[0_2px_8px_rgba(0,0,0,0.3)] border border-white/10 bg-white/5"
+        shadow-[0_2px_8px_rgba(0,0,0,0.3)] img-outline bg-white/5"
       loading="lazy"
       onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
     />

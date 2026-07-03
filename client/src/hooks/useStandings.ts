@@ -14,6 +14,8 @@ export function useWallChart() {
   return useQuery({
     queryKey: ['wallchart'],
     queryFn: fetchWallChart,
-    staleTime: 30 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 4 * 60 * 1000,   // live sync for the flowchart
+    refetchOnWindowFocus: true,
   });
 }

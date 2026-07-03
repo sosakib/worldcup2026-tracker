@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { CalendarSearch } from 'lucide-react';
 import { Fixture } from '@shared/types';
 import { localDateKey, localDateLabel } from '../../utils/timeUtils';
 import { LiveMatchData } from '../../lib/liveMatch';
@@ -43,9 +44,9 @@ export default function FixtureList({ fixtures, offsetMin, liveMap }: Props) {
         transition={{ duration: 0.2, ease: 'easeOut' }}
         className="flex flex-col items-center justify-center py-24 text-center"
       >
-        <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl mb-5"
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mb-5"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-glass)' }}>
-          ⚽
+          <CalendarSearch size={26} style={{ color: 'var(--text-muted)' }} />
         </div>
         <p className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>No fixtures found</p>
         <p className="text-sm mt-1 font-medium" style={{ color: 'var(--text-muted)' }}>

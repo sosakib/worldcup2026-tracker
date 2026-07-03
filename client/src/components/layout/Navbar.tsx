@@ -21,7 +21,7 @@ export default function Navbar() {
 
   return (
     <nav
-      className="sticky top-0 z-50 border-b transition-all duration-300"
+      className="sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-300"
       style={{
         background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
         borderColor: scrolled ? 'var(--nav-border-scrolled)' : 'var(--nav-border)',
@@ -32,10 +32,10 @@ export default function Navbar() {
     >
       <div
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between
-          transition-all duration-300"
+          transition-[height] duration-300"
         style={{ height: scrolled ? 60 : undefined }}
       >
-        <div className={`flex items-center justify-between w-full transition-all duration-300
+        <div className={`flex items-center justify-between w-full transition-[height] duration-300
           ${scrolled ? 'h-[60px]' : 'h-[60px] lg:h-[72px]'}`}>
 
           {/* Logo */}
@@ -45,7 +45,7 @@ export default function Navbar() {
                 ? '/assets/logo/fifa_trophy_dark.png'
                 : '/assets/logo/fifa_trophy_light.png'}
               alt="FIFA World Cup Trophy"
-              className={`w-auto object-contain transition-all duration-300
+              className={`w-auto object-contain transition-[transform,height] duration-300
                 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(212,175,55,0.35)]
                 ${scrolled ? 'h-8' : 'h-9 lg:h-11'}`}
             />
@@ -74,8 +74,8 @@ export default function Navbar() {
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors duration-200
-                hover:bg-white/10 active:scale-95"
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-200
+                hover:bg-white/10 active:scale-[0.96]"
               style={{ color: 'var(--text-secondary)' }}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -103,7 +103,7 @@ export default function Navbar() {
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
               className="sm:hidden w-11 h-11 rounded-xl flex items-center justify-center transition-colors
-                hover:bg-white/10 active:scale-95"
+                hover:bg-white/10 active:scale-[0.96]"
               style={{ color: 'var(--text-secondary)' }}
             >
               <motion.span

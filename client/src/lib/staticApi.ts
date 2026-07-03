@@ -1,7 +1,14 @@
 import axios from 'axios';
 import { Fixture, Team, Standing } from '@shared/types';
-import { fetchFinalScores, applyFinalScores } from './scoreSync';
+import { fetchScoreData, applyFinalScores } from './scoreSync';
+import {
+  buildTeamLookup,
+  reconcileKnockoutResults,
+  resolveKnockoutProgression,
+  normalizeMatchNumbers,
+} from './knockoutEngine';
 import { recomputeStandings } from './standings';
+import { resolveKnockoutTeams, resolveFixtureLabels } from './knockout';
 
 /**
  * Static data layer. The app is deployed as a static SPA (Vercel), so instead
@@ -21,14 +28,41 @@ export interface FixtureFilters {
 }
 
 export async function fetchAllFixtures(): Promise<{ data: Fixture[]; count: number }> {
-  // Static fixtures and the score overlay load in parallel; the overlay
-  // resolves to an empty map on failure, so this never blocks or throws
-  // beyond the static fetch itself.
-  const [{ data }, scores] = await Promise.all([
+  const [{ data }, scoreData, { data: standingsData }, { data: teamsData }] = await Promise.all([
     axios.get('/data/fixtures.json'),
-    fetchFinalScores(),
+    fetchScoreData(),
+    axios.get('/data/standings.json'),
+    axios.get('/data/teams.json'),
   ]);
-  return { ...data, data: applyFinalScores(data.data, scores) };
+  const { byKey, byNum } = scoreData;
+  const teamLookup = buildTeamLookup(teamsData.data);
+
+  // 0) Normalize match_number to the authoritative FIFA number (parsed from
+  //    match_id_external). The exported field is wrong for several R32/R16
+  //    slots — e.g. a fixture externally "wc26-76" was exported with
+  //    match_number 74 — which silently fed the wrong bracket adjacency
+  //    (resolveKnockoutProgression) and mislabeled "#N" badges everywhere.
+  //    Must run before anything else reads match_number.
+  let fixtures = normalizeMatchNumbers(data.data);
+  // 1) Score the group matches so standings recompute correctly.
+  fixtures = applyFinalScores(fixtures, byKey);
+  const standings = recomputeStandings(standingsData.data, fixtures);
+  // 2) Resolve knockout placeholders → predicted team names + ids from standings.
+  fixtures = resolveFixtureLabels(fixtures, standings);
+  // 3) Re-apply name-keyed scores (idempotent on groups; fallback for knockout).
+  fixtures = applyFinalScores(fixtures, byKey);
+  // 4) Authoritative knockout overlay: join by official match number
+  //    (wc26-N ↔ openfootball num). For a *played* knockout match this
+  //    replaces the standings prediction with the real teams + real result
+  //    (regulation / extra time / penalty winner). Single source of truth.
+  fixtures = reconcileKnockoutResults(fixtures, byNum, teamLookup);
+  // 5) Propagate decided knockout winners (and, for the 3rd-place match,
+  //    losers) forward into the next round's still-"TBD" slots via the
+  //    official bracket adjacency — e.g. Germany beating Paraguay on
+  //    penalties in R32 immediately fills their name into the R16 match
+  //    that feeds from it, well before that R16 match is actually played.
+  fixtures = resolveKnockoutProgression(fixtures);
+  return { ...data, data: fixtures };
 }
 
 export function filterFixtures(fixtures: Fixture[], f: FixtureFilters): Fixture[] {
@@ -64,11 +98,14 @@ export async function fetchStandings(): Promise<{ data: Record<string, Standing[
 }
 
 export async function fetchWallChart(): Promise<any> {
-  const [{ data }, fixtures, scores] = await Promise.all([
+  const [{ data }, fixtures, scoreData, { data: teamsData }] = await Promise.all([
     axios.get('/data/wallchart.json'),
     fetchAllFixtures(),
-    fetchFinalScores(),
+    fetchScoreData(),
+    axios.get('/data/teams.json'),
   ]);
+  const { byKey: scores, byNum } = scoreData;
+  const teamLookup = buildTeamLookup(teamsData.data);
   const wc = data.data;
 
   // Group tables: recompute from played fixtures (static counters are zeros)
@@ -80,17 +117,56 @@ export async function fetchWallChart(): Promise<any> {
     standings: recomputed[g.group_name] ?? g.standings,
   }));
 
-  // Knockout slots are fixtures too; overlay results once pairings are real
-  const knockout = wc.knockout
-    ? Object.fromEntries(
-        Object.entries(wc.knockout).map(([round, matches]) => [
-          round,
-          Array.isArray(matches) ? applyFinalScores(matches as Fixture[], scores) : matches,
-        ])
-      )
+  // Knockout: first resolve placeholder labels → actual team names from standings,
+  // then overlay any scores from the API.
+  let knockout = wc.knockout
+    ? resolveKnockoutTeams(wc.knockout, recomputed, fixtures.data)
     : wc.knockout;
 
-  return { ...data, data: { ...wc, groups, knockout } };
+  let champion: string | undefined = wc.knockout?.champion;
+
+  if (knockout) {
+    // Reconcile every round UNIFORMLY as one flat list — `final` is a single
+    // object (not an array) so it was previously skipped by a round-by-round
+    // map, meaning the Final's real score/winner never reconciled. Flattening
+    // (round arrays + the lone `final`) fixes that and lets the same pass
+    // also run knockout progression across round boundaries.
+    const roundKeys = ['round_of_32', 'round_of_16', 'quarter_finals', 'semi_finals'] as const;
+    const flatRaw: Fixture[] = [
+      ...roundKeys.flatMap(k => (Array.isArray(knockout[k]) ? knockout[k] : [])),
+      ...(knockout.final ? [knockout.final] : []),
+    ];
+    // wallchart.json carries the same mislabeled match_number as fixtures.json
+    // (same export script) — normalize here too, before adjacency runs.
+    const flat = normalizeMatchNumbers(flatRaw);
+
+    let resolved = reconcileKnockoutResults(applyFinalScores(flat, scores), byNum, teamLookup);
+    // Propagate decided winners (and 3rd-place losers) into next-round slots
+    // still holding "TBD" — same official adjacency used for fixtures.json.
+    resolved = resolveKnockoutProgression(resolved);
+
+    const byId = new Map(resolved.map(m => [m.id, m]));
+    const backToRound = (matches: any[]) =>
+      Array.isArray(matches) ? matches.map(m => byId.get(m.id) ?? m) : matches;
+
+    const resolvedFinal = knockout.final ? byId.get(knockout.final.id) ?? knockout.final : knockout.final;
+
+    knockout = {
+      ...knockout,
+      round_of_32: backToRound(knockout.round_of_32),
+      round_of_16: backToRound(knockout.round_of_16),
+      quarter_finals: backToRound(knockout.quarter_finals),
+      semi_finals: backToRound(knockout.semi_finals),
+      final: resolvedFinal,
+    };
+
+    // Champion is now derived from the Final's real reconciled result, not a
+    // static field — it flips from "TBD" to the winner the moment the Final
+    // fixture reconciles as finished.
+    champion = resolvedFinal?.winner_name ?? undefined;
+  }
+
+  return { ...data, data: { ...wc, groups, knockout: knockout ? { ...knockout, champion } : knockout } };
 }
 
 /** Match detail derived from the fixtures list (no events/live in static mode) */

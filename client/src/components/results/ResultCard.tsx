@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, ArrowRight, Trophy } from 'lucide-react';
 import { Fixture, GoalScorer } from '@shared/types';
@@ -43,6 +43,7 @@ function ScorerList({ scorers, max = 3 }: { scorers?: GoalScorer[]; max?: number
 }
 
 export default function ResultCard({ fixture, offsetMin, index = 0, isNew = false }: Props) {
+  const navigate = useNavigate();
   const hasResult = fixture.home_score != null && fixture.away_score != null;
   const homeWon = hasResult && fixture.home_score! > fixture.away_score!;
   const awayWon = hasResult && fixture.away_score! > fixture.home_score!;
@@ -64,8 +65,13 @@ export default function ResultCard({ fixture, offsetMin, index = 0, isNew = fals
       className="h-full"
     >
       <div
-        className="glass-card relative overflow-hidden group h-full flex flex-col"
+        className="result-card glass-card relative overflow-hidden group h-full flex flex-col cursor-pointer"
         style={isFinal ? { borderColor: 'var(--border-gold)', boxShadow: 'var(--shadow-gold)' } : undefined}
+        onClick={() => navigate(`/match/${fixture.id}`)}
+        role="article"
+        tabIndex={0}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/match/${fixture.id}`); } }}
+        aria-label={scoreLabel}
       >
         {/* Separated flag backgrounds + center hairline (shared fixture-card look) */}
         {(homeIso || awayIso) && (
@@ -140,7 +146,7 @@ export default function ResultCard({ fixture, offsetMin, index = 0, isNew = fals
                   src={getFlagUrl(fixture.home_team_name, 'w80')}
                   alt={fixture.home_team_name}
                   className="w-10 h-7 sm:w-12 sm:h-8 shrink-0 rounded-md object-cover
-                    shadow-[0_2px_8px_rgba(0,0,0,0.3)] border border-white/10 bg-white/5"
+                    shadow-[0_2px_8px_rgba(0,0,0,0.3)] img-outline bg-white/5"
                   loading="lazy"
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
@@ -185,7 +191,7 @@ export default function ResultCard({ fixture, offsetMin, index = 0, isNew = fals
                   src={getFlagUrl(fixture.away_team_name, 'w80')}
                   alt={fixture.away_team_name}
                   className="w-10 h-7 sm:w-12 sm:h-8 shrink-0 rounded-md object-cover
-                    shadow-[0_2px_8px_rgba(0,0,0,0.3)] border border-white/10 bg-white/5"
+                    shadow-[0_2px_8px_rgba(0,0,0,0.3)] img-outline bg-white/5"
                   loading="lazy"
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
@@ -203,8 +209,7 @@ export default function ResultCard({ fixture, offsetMin, index = 0, isNew = fals
           </div>
 
           {/* Footer pinned to the bottom so grid rows stay flush */}
-          <div className="flex items-center justify-between mt-auto pt-4"
-            style={{ borderTop: '1px solid var(--border-glass)' }}>
+          <div className="flex items-center justify-between mt-auto pt-3">
             {fixture.city ? (
               <span className="flex items-center gap-1.5 text-xs min-w-0 break-words"
                 style={{ color: 'var(--text-muted)' }}>
@@ -213,17 +218,14 @@ export default function ResultCard({ fixture, offsetMin, index = 0, isNew = fals
               </span>
             ) : <span />}
 
-            <Link
-              to={`/match/${fixture.id}`}
-              className="flex items-center gap-1 text-xs font-semibold transition-colors group/link
-                shrink-0 whitespace-nowrap pl-2 min-h-[44px] -my-3.5"
+            <span className="flex items-center gap-1 text-xs font-semibold shrink-0
+              whitespace-nowrap transition-transform group-hover:translate-x-0.5"
               style={{ color: 'var(--accent-gold)' }}
-              onMouseEnter={e => (e.currentTarget.style.color = '#f0e68c')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'var(--accent-gold)')}
+              aria-hidden="true"
             >
-              Match Details
-              <ArrowRight size={12} className="transition-transform group-hover/link:translate-x-0.5" />
-            </Link>
+              Details
+              <ArrowRight size={12} />
+            </span>
           </div>
 
         </div>
