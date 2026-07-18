@@ -56,6 +56,15 @@ describe('buildBracketTree', () => {
     expect(tree.nodePos(104).x).toBe(0);
   });
 
+  it('places the third-place play-off centered BELOW the Final', () => {
+    const final = tree.nodePos(104);
+    const third = tree.nodePos(103);
+    expect(third.x).toBe(0);
+    expect(third.y).toBeGreaterThan(final.y);
+    // Stays inside the canvas (waist area), never off the bottom edge
+    expect(third.y).toBeLessThan(390);
+  });
+
   it('every node position is finite (no leftover default 0,0 gaps for real matches)', () => {
     for (const n of [...left, ...right, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 104]) {
       const p = tree.nodePos(n);

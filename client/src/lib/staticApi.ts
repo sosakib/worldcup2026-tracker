@@ -158,6 +158,12 @@ export async function fetchWallChart(): Promise<any> {
       quarter_finals: backToRound(knockout.quarter_finals),
       semi_finals: backToRound(knockout.semi_finals),
       final: resolvedFinal,
+      // Third place is absent from the static wallchart.json export entirely
+      // (its knockout object has only the five championship-path keys), which
+      // is why the play-off appeared in Fixtures but neither bracket view.
+      // Attach it from the fixtures list, which is already fully reconciled
+      // AND loser-propagated by fetchAllFixtures — same single source of truth.
+      third_place: fixtures.data.find(f => f.stage === 'third_place'),
     };
 
     // Champion is now derived from the Final's real reconciled result, not a

@@ -55,9 +55,12 @@ function getMatchStatus(f: Fixture, live: Map<number, any>): 'live' | 'finished'
   return 'upcoming';
 }
 
-/** All internal (non-leaf) match numbers the hourglass renders, R32 through Final. */
-const INTERNAL_MATCH_NUMBERS = Array.from({ length: 32 }, (_, i) => 73 + i)
-  .filter(n => n !== THIRD_PLACE_MATCH_NUMBER);
+/** All internal (non-leaf) match numbers the hourglass renders, R32 through
+ *  Final — INCLUDING the third-place play-off (103), which sits centered
+ *  below the Final and is fed by the two semi-final losers. Its earlier
+ *  exclusion here was the exact reason the play-off appeared in Fixtures
+ *  but never in the Flowchart. */
+const INTERNAL_MATCH_NUMBERS = Array.from({ length: 32 }, (_, i) => 73 + i);
 
 /** Node radius grows toward the center — the stakes (and the flag) get bigger. */
 function nodeRadius(matchNumber: number): number {
@@ -120,11 +123,13 @@ function FlagCircle({
 }
 
 /** Neutral empty ring for an undecided/unoccupied node — never a bare dash. */
-function PlaceholderRing({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+function PlaceholderRing({ cx, cy, r, stroke = 'var(--border-glass-hover)' }: {
+  cx: number; cy: number; r: number; stroke?: string;
+}) {
   return (
     <circle cx={cx} cy={cy} r={r}
       fill="var(--bg-glass-strong)"
-      stroke="var(--border-glass-hover)"
+      stroke={stroke}
       strokeWidth={1}
       strokeDasharray="3 3"
     />
@@ -136,7 +141,10 @@ export default function HourglassBracket() {
   const reducedMotion = useReducedMotion();
   const { rounds, champion, teamFixtureIds, byMatchNumber, isLoading } = useKnockoutFixtures();
 
-  const allKnockout = rounds.flatMap(r => r.fixtures);
+  // byMatchNumber spans ALL knockout fixtures including the third-place
+  // play-off, which lives outside the championship-path `rounds` grouping —
+  // live tracking and hover lookups must cover it too.
+  const allKnockout = [...byMatchNumber.values()];
   const liveMap = useLiveMatches(allKnockout);
 
   // Static geometry — the tree shape never changes, only its data.
@@ -265,8 +273,12 @@ export default function HourglassBracket() {
       const fixtureB = byMatchNumber.get(feedB);
       const fromA = tree.nodePos(feedA);
       const fromB = tree.nodePos(feedB);
-      const colorA = fixtureA?.winner_name ? 'rgba(212,175,55,0.4)' : 'rgba(255,255,255,0.08)';
-      const colorB = fixtureB?.winner_name ? 'rgba(212,175,55,0.4)' : 'rgba(255,255,255,0.08)';
+      // Third place is loser-fed — bronze edges, never the champion-path gold
+      const decidedColor = matchNumber === THIRD_PLACE_MATCH_NUMBER
+        ? 'rgba(205,127,50,0.5)'
+        : 'rgba(212,175,55,0.4)';
+      const colorA = fixtureA?.winner_name ? decidedColor : 'rgba(255,255,255,0.08)';
+      const colorB = fixtureB?.winner_name ? decidedColor : 'rgba(255,255,255,0.08)';
       connectors.push(
         <path key={`c-${matchNumber}-a`} d={treeConnectorPath(fromA, to)}
           fill="none" stroke={colorA} strokeWidth={1.5}
@@ -342,6 +354,7 @@ export default function HourglassBracket() {
     const status = fixture ? getMatchStatus(fixture, liveMap) : 'upcoming';
     const dimmed = fixture ? isFixtureDimmed(fixture.id) : false;
     const decided = !!fixture?.winner_name;
+    const isThirdPlace = matchNumber === THIRD_PLACE_MATCH_NUMBER;
     const miniR = Math.max(7, r * 0.4);
     const homePreview = !decided && matchNumber >= 89 && fixture && fixture.home_team_name !== 'TBD'
       ? fixture.home_team_name : null;
@@ -365,7 +378,31 @@ export default function HourglassBracket() {
           <circle cx={pos.x} cy={pos.y} r={r + 5} fill="none"
             stroke="var(--live-red)" strokeWidth={2} opacity={0.5} className="live-dot" />
         )}
-        {!decided && <PlaceholderRing cx={pos.x} cy={pos.y} r={r} />}
+        {!decided && (
+          <PlaceholderRing cx={pos.x} cy={pos.y} r={r}
+            stroke={isThirdPlace ? 'var(--border-bronze)' : undefined} />
+        )}
+        {/* Third place: bronze identity — label above, and once decided the
+            winner's flag fills the node inside a bronze ring (the generic
+            progress-flag layer only walks the champion path, never 103). */}
+        {isThirdPlace && (
+          <text x={pos.x} y={pos.y - r - 8}
+            textAnchor="middle" fontSize={6.5} fontWeight={700}
+            fill="var(--accent-bronze)" fontFamily="'Urbanist', sans-serif"
+            letterSpacing="0.08em"
+            style={{ pointerEvents: 'none', textTransform: 'uppercase' }}>
+            Third Place
+          </text>
+        )}
+        {isThirdPlace && decided && fixture!.winner_name && (
+          <>
+            <circle cx={pos.x} cy={pos.y} r={r - 1} fill="none"
+              stroke="var(--accent-bronze)" strokeWidth={2}
+              style={{ filter: 'drop-shadow(0 0 6px rgba(205,127,50,0.6))' }} />
+            <FlagCircle team={fixture!.winner_name} cx={pos.x} cy={pos.y} r={r - 4}
+              instanceKey={`third-winner-${matchNumber}`} />
+          </>
+        )}
         {homePreview && (
           <g onMouseEnter={() => setHoveredTeam(homePreview)} onMouseLeave={() => setHoveredTeam(null)}>
             <FlagCircle team={homePreview} cx={pos.x - miniR - 1} cy={pos.y} r={miniR}
@@ -681,6 +718,7 @@ export default function HourglassBracket() {
         {[
           { color: 'var(--live-red)', label: 'Live' },
           { color: 'var(--accent-gold)', label: 'Decided' },
+          { color: 'var(--accent-bronze)', label: 'Third place' },
           { color: 'var(--text-muted)', label: 'Undetermined' },
         ].map(({ color, label }) => (
           <span key={label} className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: 'var(--text-muted)' }}>

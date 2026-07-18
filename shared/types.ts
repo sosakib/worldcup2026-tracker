@@ -156,6 +156,10 @@ export interface KnockoutData {
   quarter_finals: KnockoutMatch[];
   semi_finals: KnockoutMatch[];
   final: KnockoutMatch;
+  /** Third-place play-off — fed by the LOSERS of the two semi-finals.
+   *  Not present in the static wallchart.json export; attached at runtime
+   *  from the fully-reconciled fixtures list (see fetchWallChart). */
+  third_place?: KnockoutMatch;
   champion?: string;
 }
 

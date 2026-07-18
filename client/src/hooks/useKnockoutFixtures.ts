@@ -23,7 +23,7 @@ export interface KnockoutBracketData {
 }
 
 const KNOCKOUT_STAGES = new Set<string>([
-  'round_of_32', 'round_of_16', 'quarter', 'semi', 'final',
+  'round_of_32', 'round_of_16', 'quarter', 'semi', 'third_place', 'final',
 ]);
 
 export function useKnockoutFixtures(): KnockoutBracketData {
@@ -82,6 +82,16 @@ export function useKnockoutFixtures(): KnockoutBracketData {
         addTeam(f.home_team_name, f.id);
         addTeam(f.away_team_name, f.id);
       });
+    }
+
+    // Third place lives outside the championship-path `rounds` grouping
+    // (its stage key isn't a RoundKey) but must still participate in
+    // hover-journey highlighting, so its teams join the lookup here.
+    for (const f of knockout) {
+      if (f.stage === 'third_place') {
+        addTeam(f.home_team_name, f.id);
+        addTeam(f.away_team_name, f.id);
+      }
     }
 
     // Champion = winner_name of the Final fixture, if decided.

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { KnockoutData, KnockoutMatch } from '@shared/types';
 import { getFlagUrl, getIsoCode } from '../../utils/flagUtils';
-import { Trophy } from 'lucide-react';
+import { Trophy, Medal } from 'lucide-react';
 
 interface Props {
   knockout: KnockoutData;
@@ -19,6 +19,9 @@ interface SlotProps {
   score?: number | null;
   opponent_score?: number | null;
   isWinner?: boolean;
+  /** 'bronze' restyles the winner treatment for the third-place play-off —
+   *  gold is reserved for the championship path. */
+  accent?: 'gold' | 'bronze';
 }
 
 function SlotFlag({ team }: { team?: string }) {
@@ -41,21 +44,24 @@ function SlotFlag({ team }: { team?: string }) {
   );
 }
 
-function MatchSlot({ team, score, opponent_score, isWinner }: SlotProps) {
+function MatchSlot({ team, score, opponent_score, isWinner, accent = 'gold' }: SlotProps) {
   const hasScore = score !== null && score !== undefined;
   const won = hasScore && score! > (opponent_score ?? -1);
   const isReal = !!team && team !== 'TBD' && !!getIsoCode(team);
+  const bronze = accent === 'bronze';
 
   return (
     <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded text-xs transition-colors"
       style={{
-        border: `1px solid ${isWinner ? 'var(--border-gold)' : 'var(--border-glass)'}`,
-        background: isWinner ? 'var(--accent-gold-soft)' : 'var(--bg-glass-strong)',
+        border: `1px solid ${isWinner ? (bronze ? 'var(--border-bronze)' : 'var(--border-gold)') : 'var(--border-glass)'}`,
+        background: isWinner ? (bronze ? 'var(--accent-bronze-soft)' : 'var(--accent-gold-soft)') : 'var(--bg-glass-strong)',
       }}>
       <div className="flex items-center gap-1.5 min-w-0 flex-1">
         <SlotFlag team={team} />
-        <span className={`font-semibold truncate text-[11px] ${isWinner ? 'winner-shimmer' : ''}`}
-          style={!isWinner ? { color: isReal ? 'var(--text-primary)' : 'var(--text-muted)' } : undefined}>
+        <span className={`font-semibold truncate text-[11px] ${isWinner && !bronze ? 'winner-shimmer' : ''}`}
+          style={!isWinner
+            ? { color: isReal ? 'var(--text-primary)' : 'var(--text-muted)' }
+            : bronze ? { color: 'var(--accent-bronze)' } : undefined}>
           {team || 'TBD'}
         </span>
       </div>
@@ -71,9 +77,10 @@ function MatchSlot({ team, score, opponent_score, isWinner }: SlotProps) {
 
 interface MatchCardProps {
   match?: KnockoutMatch;
+  accent?: 'gold' | 'bronze';
 }
 
-function MatchCard({ match }: MatchCardProps) {
+function MatchCard({ match, accent = 'gold' }: MatchCardProps) {
   const navigate = useNavigate();
   const homeWon = match?.home_score !== null && match?.home_score !== undefined &&
     match?.away_score !== null && match?.away_score !== undefined &&
@@ -88,8 +95,11 @@ function MatchCard({ match }: MatchCardProps) {
   return (
     <div
       className={`result-card w-40 rounded-lg overflow-hidden flex-shrink-0 ${matchId != null ? 'cursor-pointer' : ''}`}
-      style={{ border: '1px solid var(--border-glass)', background: 'var(--bg-glass)',
-        boxShadow: 'var(--shadow-glass)' }}
+      style={{
+        border: `1px solid ${accent === 'bronze' ? 'var(--border-bronze)' : 'var(--border-glass)'}`,
+        background: 'var(--bg-glass)',
+        boxShadow: 'var(--shadow-glass)',
+      }}
       role={matchId != null ? 'button' : undefined}
       tabIndex={matchId != null ? 0 : undefined}
       aria-label={matchId != null ? `${teamName(match, 'home') || 'TBD'} vs ${teamName(match, 'away') || 'TBD'}` : undefined}
@@ -101,6 +111,7 @@ function MatchCard({ match }: MatchCardProps) {
         score={match?.home_score}
         opponent_score={match?.away_score}
         isWinner={homeWon}
+        accent={accent}
       />
       <div className="h-px" style={{ background: 'var(--border-glass)' }} />
       <MatchSlot
@@ -108,6 +119,7 @@ function MatchCard({ match }: MatchCardProps) {
         score={match?.away_score}
         opponent_score={match?.home_score}
         isWinner={awayWon}
+        accent={accent}
       />
     </div>
   );
@@ -146,6 +158,7 @@ export default function KnockoutBracket({ knockout }: Props) {
   const qf = knockout?.quarter_finals || [];
   const sf = knockout?.semi_finals || [];
   const fin = knockout?.final;
+  const third = knockout?.third_place;
   const champion = knockout?.champion;
 
   return (
@@ -196,6 +209,21 @@ export default function KnockoutBracket({ knockout }: Props) {
             </span>
             {champion && <SlotFlag team={champion} />}
           </div>
+
+          {/* Third Place play-off — bronze identity, deliberately NOT the
+              Final's gold: different stakes, different metal. Fed by the two
+              semi-final losers via resolveKnockoutProgression. */}
+          {third && (
+            <div className="mt-2 pt-4" style={{ borderTop: '1px dashed var(--border-bronze)' }}>
+              <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold
+                uppercase tracking-widest pb-2"
+                style={{ color: 'var(--accent-bronze)' }}>
+                <Medal size={11} />
+                Third Place
+              </div>
+              <MatchCard match={third} accent="bronze" />
+            </div>
+          )}
         </div>
       </div>
     </div>

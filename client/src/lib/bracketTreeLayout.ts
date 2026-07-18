@@ -1,4 +1,4 @@
-import { KNOCKOUT_FEEDS } from './knockoutAdjacency';
+import { KNOCKOUT_FEEDS, THIRD_PLACE_MATCH_NUMBER } from './knockoutAdjacency';
 
 /**
  * Hourglass bracket geometry — two mirrored binary-tree brackets (16 teams
@@ -136,7 +136,12 @@ export function buildBracketTree(leftR32Numbers: number[], rightR32Numbers: numb
   const leftSemiPos = nodePos.get(LEFT_SEMI);
   const rightSemiPos = nodePos.get(RIGHT_SEMI);
   if (leftSemiPos && rightSemiPos) {
-    nodePos.set(FINAL_MATCH, { x: 0, y: (leftSemiPos.y + rightSemiPos.y) / 2 });
+    const finalY = (leftSemiPos.y + rightSemiPos.y) / 2;
+    nodePos.set(FINAL_MATCH, { x: 0, y: finalY });
+    // Third-place play-off: centered below the Final, in the hourglass's
+    // empty waist. Fed by the two semi-final LOSERS — its connectors curve
+    // down from the same semi nodes that feed the Final upward-in.
+    nodePos.set(THIRD_PLACE_MATCH_NUMBER, { x: 0, y: finalY + 150 });
   }
 
   return {

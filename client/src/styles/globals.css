@@ -44,6 +44,12 @@
     --live-red-soft: rgba(239, 68, 68, 0.12);
     --live-red-glow: rgba(239, 68, 68, 0.30);
 
+    /* Third-place play-off — bronze, deliberately distinct from the Final's
+       gold so the two center-column matches never read as the same stakes */
+    --accent-bronze:      #cd7f32;
+    --accent-bronze-soft: rgba(205, 127, 50, 0.14);
+    --border-bronze:      rgba(205, 127, 50, 0.45);
+
     /* Navbar */
     --nav-bg: rgba(10, 10, 15, 0.75);
     --nav-bg-scrolled: rgba(10, 10, 15, 0.92);
@@ -83,6 +89,11 @@
     --live-red:      #dc2626;
     --live-red-soft: rgba(220, 38, 38, 0.10);
     --live-red-glow: rgba(220, 38, 38, 0.25);
+
+    /* Bronze darkened for light surfaces — #a05a20 is 4.7:1 on #f0f0f5 */
+    --accent-bronze:      #a05a20;
+    --accent-bronze-soft: rgba(160, 90, 32, 0.12);
+    --border-bronze:      rgba(160, 90, 32, 0.45);
 
     --nav-bg: rgba(240, 242, 245, 0.80);
     --nav-bg-scrolled: rgba(255, 255, 255, 0.92);
