@@ -139,7 +139,7 @@ function PlaceholderRing({ cx, cy, r, stroke = 'var(--border-glass-hover)' }: {
 export default function HourglassBracket() {
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
-  const { rounds, champion, teamFixtureIds, byMatchNumber, isLoading } = useKnockoutFixtures();
+  const { champion, teamFixtureIds, byMatchNumber, isLoading } = useKnockoutFixtures();
 
   // byMatchNumber spans ALL knockout fixtures including the third-place
   // play-off, which lives outside the championship-path `rounds` grouping —
@@ -161,6 +161,10 @@ export default function HourglassBracket() {
   // Zoom/pan
   const [zoom, dispatchZoom] = useReducer(zoomReducer, { x: 0, y: 0, scale: 1 });
   const isDragging = useRef(false);
+  // Mirrors isDragging as state purely for the cursor style below — reading
+  // a ref's .current during render doesn't trigger a re-render on change, so
+  // the grab/grabbing cursor never actually updated while dragging without this.
+  const [isDraggingState, setIsDraggingState] = useState(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -175,6 +179,7 @@ export default function HourglassBracket() {
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     if ((e.target as SVGElement).closest('[role="button"]')) return;
     isDragging.current = true;
+    setIsDraggingState(true);
     lastPointer.current = { x: e.clientX, y: e.clientY };
     (e.currentTarget as SVGElement).setPointerCapture(e.pointerId);
   }, []);
@@ -185,7 +190,10 @@ export default function HourglassBracket() {
     lastPointer.current = { x: e.clientX, y: e.clientY };
     dispatchZoom({ type: 'pan', dx, dy });
   }, [zoom.scale]);
-  const onPointerUp = useCallback(() => { isDragging.current = false; }, []);
+  const onPointerUp = useCallback(() => {
+    isDragging.current = false;
+    setIsDraggingState(false);
+  }, []);
 
   // Cursor-reactive parallax tilt on the whole chart — subtle, a few degrees
   // max, skipped entirely under reduced motion.
@@ -231,7 +239,7 @@ export default function HourglassBracket() {
     for (const matchNumber of [...leftR32, ...rightR32]) {
       const r32Fixture = byMatchNumber.get(matchNumber);
       if (!r32Fixture?.winner_name) continue;
-      let team = r32Fixture.winner_name;
+      const team = r32Fixture.winner_name;
       let current = matchNumber;
       // Walk forward while this team keeps winning each subsequent match.
       while (true) {
@@ -559,7 +567,7 @@ export default function HourglassBracket() {
           viewBox={`${-CANVAS_WIDTH / 2} ${-CANVAS_HEIGHT / 2} ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
           width="100%" height="100%"
           style={{
-            cursor: isDragging.current ? 'grabbing' : 'grab',
+            cursor: isDraggingState ? 'grabbing' : 'grab',
             display: 'block',
             transformStyle: 'preserve-3d',
           }}

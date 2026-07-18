@@ -18,15 +18,16 @@ export function useResults() {
     refetchOnWindowFocus: true,
   });
 
-  const fixtures: Fixture[] = query.data?.data ?? [];
-
-  const finished = useMemo(
-    () =>
-      fixtures
-        .filter(f => hasMatchEnded(f))
-        .sort((a, b) => (b.match_date ?? '').localeCompare(a.match_date ?? '')),
-    [fixtures]
-  );
+  // The `?? []` fallback used to live outside useMemo, handing it a fresh
+  // array literal as a dependency on every render where data hasn't loaded
+  // yet — defeating the memoization it was meant to provide. Depending on
+  // `query.data` directly (a stable reference once loaded) fixes that.
+  const finished = useMemo(() => {
+    const fixtures: Fixture[] = query.data?.data ?? [];
+    return fixtures
+      .filter(f => hasMatchEnded(f))
+      .sort((a, b) => (b.match_date ?? '').localeCompare(a.match_date ?? ''));
+  }, [query.data]);
 
   // First successful load seeds the baseline; anything finishing after that
   // (via polling) is "new" for the rest of the session.

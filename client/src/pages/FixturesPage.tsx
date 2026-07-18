@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Globe, Download } from 'lucide-react';
 import { toPng } from 'html-to-image';
@@ -74,10 +74,18 @@ export default function FixturesPage() {
   const visibleFixtures = scheduled.slice(0, visibleCount);
   const hasMore = scheduled.length > visibleCount;
 
-  // Reset pagination when the result set changes
-  useEffect(() => {
+  // Reset pagination when the filter combination changes. Per React's
+  // "adjusting state when a prop changes" pattern: compare against the
+  // previous filter identity during render and setState directly, rather
+  // than in a useEffect — an effect here would cause an extra render pass
+  // (filters change → render with stale pagination → effect fires → reset →
+  // re-render) for something render can resolve in one pass.
+  const filterKey = `${selectedGroup ?? ''}|${selectedTeamId ?? ''}|${selectedStage ?? ''}|${selectedDate ?? ''}|${search}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setVisibleCount(PAGE_SIZE);
-  }, [selectedGroup, selectedTeamId, selectedStage, selectedDate, search]);
+  }
 
   const hasFilters = !!(selectedGroup || selectedTeamId || selectedStage || selectedDate || search);
   const selectedIso = selectedTeamName ? getIsoCode(selectedTeamName) : '';
