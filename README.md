@@ -6,6 +6,7 @@
 
 **Live fixtures, results, and an interactive knockout bracket for the first 48-team World Cup — built as a fast, static, single-page app.**
 
+[![CI](https://github.com/sosakib/worldcup2026-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/sosakib/worldcup2026-tracker/actions/workflows/ci.yml)
 [![Live Site](https://img.shields.io/badge/live-worldcup2026fixtures.vercel.app-d4af37?style=flat-square)](https://worldcup2026fixtures.vercel.app)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
